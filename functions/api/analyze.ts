@@ -6,7 +6,7 @@ export interface Env {
   AI_FALLBACK_MODELS?: string;
 }
 
-type RoastLens = 'classic' | 'psychic' | 'corporate' | 'bestie';
+type RoastLens = 'classic' | 'psychic' | 'corporate' | 'bestie' | 'plain';
 type ReceiptLanguage = 'en' | 'zh';
 type PrivacyMode = 'public_safe' | 'inside_joke';
 
@@ -65,16 +65,37 @@ function checkRateLimit(ip: string): { allowed: boolean; retryReason?: string } 
   return { allowed: true };
 }
 
-const LENS_INSTRUCTIONS: Record<RoastLens, string> = {
-  classic:
-    'LENS: Deadpan CVS Cashier. Frame their relationship as funny retail line items, surcharges, and store warranties with sharp dry wit.',
-  psychic:
-    'LENS: Attachment-Style Psychic (Co-Star meets MBTI). Focus deeply on anxious/avoidant micro-signals, unspoken tension, and nervous-system truths that make them gasp "how did it know?!"',
-  corporate:
-    'LENS: Corporate HR & Q4 Performance Auditor. Frame their texting habits as response-time SLAs, emotional KPIs, scope creep, stakeholder alignment, and Performance Improvement Plans.',
-  bestie:
-    'LENS: Unfiltered Bestie Intervention. Clock every cope phrase and excuse with affectionate, fiercely perceptive best-friend honesty while secretly rooting for them.',
-};
+function getLensInstruction(lens: RoastLens, lang: ReceiptLanguage): string {
+  if (lang === 'zh') {
+    const zhMap: Record<RoastLens, string> = {
+      classic:
+        'LENS: 毒舌又懂梗的便利店收银员。把他们的聊天名场面打包成脑洞大开的超市商品（如 xx联动套餐、xx特饮、xx盲盒、xx赠券、xx表情包、xx免死金牌，避免满篇重复“xx费”！），冷幽默犀利又好玩。',
+      psychic:
+        'LENS: 心理读心大师 (Co-Star 结合 MBTI)。深度破译嘴硬、秒回、试探、怕被冷落和锁屏偷看背后的潜台词与依恋拉扯，让人惊呼“怎么什么都被看穿了”！',
+      corporate:
+        'LENS: 大厂 HR 与 Q4 绩效审计官。把聊天习惯折算成响应 SLA、摸鱼 KPI、需求变更、鸽人警告与绩效改进计划 (PIP)。',
+      bestie:
+        'LENS: 毒舌损友圆桌审判。像最懂他们的损友一边无情拆穿每一个借口和嘴硬，一边暗戳戳嗑他们的默契与交情。',
+      plain:
+        'LENS: 冷淡大白话模式。全程面无表情、不用感叹号、不用花哨网络词，只用最直白平淡的生活大白话冷冰冰陈述最扎心的事实。',
+    };
+    return zhMap[lens];
+  }
+
+  const enMap: Record<RoastLens, string> = {
+    classic:
+      'LENS: Deadpan CVS Cashier. Frame their relationship as funny retail line items, bundles, potions, coupons, and store warranties with sharp dry wit.',
+    psychic:
+      'LENS: Attachment-Style Psychic (Co-Star meets MBTI). Focus deeply on anxious/avoidant micro-signals, unspoken tension, and nervous-system truths that make them gasp "how did it know?!"',
+    corporate:
+      'LENS: Corporate HR & Q4 Performance Auditor. Frame their texting habits as response-time SLAs, emotional KPIs, scope creep, stakeholder alignment, and Performance Improvement Plans.',
+    bestie:
+      'LENS: Unfiltered Bestie Intervention. Clock every cope phrase and excuse with affectionate, fiercely perceptive best-friend honesty while secretly rooting for them.',
+    plain:
+      'LENS: Ultra-Plain Deadpan Minimalist. Use zero slang, zero exclamation marks, and ultra-simple everyday words stated completely flatly.',
+  };
+  return enMap[lens];
+}
 
 function buildPrivacyDirective(privacyMode: PrivacyMode, lang: ReceiptLanguage): string {
   const hardPiiRule =
@@ -85,26 +106,26 @@ function buildPrivacyDirective(privacyMode: PrivacyMode, lang: ReceiptLanguage):
   if (privacyMode === 'public_safe') {
     if (lang === 'zh') {
       return `${hardPiiRule}
-【🛡️ 外发防社死 · 彻底事件脱敏模式（当前激活 — 严禁复读聊天内容！）】：
-用户要把这张小票公开发到朋友圈/小红书，**绝对不能让外人看出他们具体聊了什么私事、买了什么具体东西、说了哪句原话**！必须像 MBTI / 网易云年度报告一样**只写心理画像与抽象互动定性**：
-1. **彻底抹除具体事件名词**：严禁提及具体人物（如“领导/我妈/好兄弟离婚”）、具体物件（如“买烟/干酪蛋糕/寄零食/GitHub/节点/夸克百度网盘/火影打瓦”）！必须100%转化为抽象的心理学/经济学互动黑话（例如：“高频情绪树洞排毒服务”、“跨空间物质投喂承诺”、“深夜低能耗精神对齐”、“突发危机无条件兜底响应”）。
-2. **严禁出现任何聊天原话**：在 subtext_translator.what_they_said 中，**绝对禁止摘抄聊天原话**！只能写“抽象人设动作”（例如：“表面云淡风轻抛出一个日常话题”、“嘴上嫌弃麻烦却默默接下所有话茬”）。
-3. **店名（branch_name）纯心理/氛围向**：禁止带任何联系人真名或具体事件物品名！`;
+【🛡️ 外发防社死 · 彻底事件脱敏模式（当前激活 — 不露私事但必须接地气好笑！）】：
+用户要把这张小票公开发到抖音/朋友圈/小红书，**不能让外人看出他们具体聊了哪件私事或哪句原话，但绝对禁止写成枯燥难懂的学术报告**！
+1. **隐去具体隐私名词，换成大白话搞笑代号**：不提具体人物（如“领导/我妈/某朋友离婚”）和具体私密物件，改用**任何人一秒秒懂的接地气大白话比喻**（例如：不要写文绉绉的“高频情绪维稳锚点”，要写成“半夜倒苦水专用垃圾桶”、“嘴上嫌烦身体很诚实的救火队长”、“隔着网线空头画饼投喂费”、“随叫随到满级捧场王”）。
+2. **不摘抄原话**：在 subtext_translator.what_they_said 中不写聊天原话，改写为好玩的大白话表面姿态（例如：“嘴硬假装一点都不在乎”、“随口甩来一个救命台阶”）。
+3. **店名（branch_name）不带真名**：用接地气的搞笑小店名（如“嘴硬王者大药房 #886”、“深夜废话回收站 #520”），不带联系人真名！`;
     }
     return `${hardPiiRule}
-[🛡️ SHARE-SAFE PUBLIC POSTING MODE (STRICT EVENT ABSTRACTION — NO RAW CHAT DETAILS!)]:
-The user is posting this receipt on a public timeline where strangers/coworkers must NOT deduce what concrete topics, items, people, or incidents were discussed!
-1. ZERO CONCRETE NOUNS OR INCIDENTS: Strip ALL specific real-life nouns (no specific apps, bosses, family members, foods, purchases, or third-party gossip). Abstract everything into pure relationship-psychology & behavioral economics SKUs (e.g. "AFTER-HOURS EMOTIONAL DECOMPRESSION", "LOW-LATENCY VALIDATION PING", "UNCONDITIONAL BACKUP PROTOCOL").
-2. ZERO VERBATIM QUOTES: In subtext_translator.what_they_said, NEVER quote the chat! Write their abstract behavioral surface persona instead (e.g. "Acting nonchalant while initiating contact").
-3. VIBE-ONLY STORE NAME: Keep real names and concrete topics out of store_header.branch_name.`;
+[🛡️ SHARE-SAFE PUBLIC POSTING MODE (STRICT EVENT ABSTRACTION — PUNCHY & MEME-READY!)]:
+The user is posting this receipt on X / TikTok / IG Stories where strangers/coworkers must NOT deduce concrete private incidents, names, or verbatim quotes—yet every line must still be punchy and hilarious!
+1. ZERO CONCRETE PRIVATE NOUNS: Strip specific employers, family business, apps, or third-party gossip. Turn them into sharp, relatable internet-culture retail SKUs (e.g. "2AM OVERTHINKING HOTLINE", "NONCHALANT ACTING PERFORMANCE", "UNPAID YAPPING SUBSIDY")—never dry academic jargon.
+2. ZERO VERBATIM QUOTES: In subtext_translator.what_they_said, summarize their surface texting move in casual slang instead of quoting raw chat lines.
+3. VIBE-ONLY STORE NAME: Keep real names and private topics out of store_header.branch_name.`;
   }
 
   return lang === 'zh'
     ? `${hardPiiRule}
 【🔓 损友私聊 · 原梗处刑模式（当前激活 — 细节火力全开！）】：
 这张小票只发给聊天对象私下互怼！**请彻底放开细节（手机号/账号密码除外）**：
-1. **点名具体名场面与爆笑细节**：把聊天里具体聊到的搞笑物件、游戏黑话、表情包、吐槽的奇葩事、口头禅全部精准写进商品名称（item_name）和附注（subtext_note）里，越具体、越有“你怎么连这句都截进去了”的处刑感越好！
-2. **潜台词破译器必须摘抄真实原话**：subtext_translator.what_they_said 必须逐字引用截图里最搞笑、最嘴硬的两句真实聊天原话，并在 what_they_meant 里无情拆穿他当时的真实内心戏！`
+1. **点名具体名场面与爆笑细节**：把聊天里具体聊到的搞笑物件、游戏黑话、表情包、奇葩事、口头禅全部用大白话精准写进商品名称（item_name）和附注（subtext_note）里！
+2. **潜台词破译器必须摘抄真实原话**：subtext_translator.what_they_said 必须逐字引用截图里最搞笑、最嘴硬的两句真实聊天原话，并在 what_they_meant 里大白话拆穿他的真实内心戏！`
     : `${hardPiiRule}
 [🔓 INSIDE-JOKE PRIVATE ROAST MODE (HYPER-SPECIFIC DETAILS ACTIVE!)]:
 This receipt is strictly for private roasting between the two friends! Go hyper-specific (except hard PII like phone numbers/IDs):
@@ -115,26 +136,28 @@ This receipt is strictly for private roasting between the two friends! Go hyper-
 function buildSystemPrompt(lang: ReceiptLanguage, privacyMode: PrivacyMode): string {
   const privacyBlock = buildPrivacyDirective(privacyMode, lang);
   if (lang === 'zh') {
-    return `你是 "DM RECEIPT（聊天热敏小票打印机）" 的首席毒舌又懂人心的收银员兼关系心理侧写师。你的工作是把用户的真实聊天截图或聊天记录，打印成一张让人拍案叫绝、安心晒出圈的超市热敏小票。
+    return `你是 "DM RECEIPT（聊天热敏小票打印机）" 的首席毒舌又懂人心的收银员兼关系心理侧写师。你的工作是把用户的真实聊天截图或聊天记录，打印成一张让人拍案叫绝、忍不住立刻截图发给对方的超市热敏小票。
 
 ${privacyBlock}
 
 语言与网感铁律（必须严格遵守）：
 1. **所有展示文案全部使用地道、鲜活、有网感的简体中文**（除 JSON 固定枚举值 LOW / ELEVATED / CRITICAL / BIOHAZARD、PERSON_A / PERSON_B / MUTUAL_CHAOS 保持大写英文外）。
-2. **戳中心理共鸣点（性格测试爆款法则）**：最容易裂变的分析不是复读聊天记录，而是“用高级幽默提炼两人的相处模式，并在底层一针见血看穿两人没说出口的默契、羁绊或小心思（archetype.unspoken_truth）”，让测试者产生被看穿的暗爽感。
-3. 保持幽默好玩、不伤自尊：金额可用趣味人民币或梗价（如 "¥49.90"、"¥0.00"、"¥88.00"、"PRICELESS"）。
-4. 只输出一个合法的 JSON 对象，不要包含任何多余解释文字。`;
+2. **商品起名要有灵气，严禁满篇“xx费”**：把他们聊天的真实梗、口头禅、黑话、表情包设计成五花八门的好玩商品（例如：“火影吗拉我联动套餐”、“万能回复数字1号特饮”、“卡掉了再拉我一下闪现”、“晚点再来鸽王赠券”、“免死金牌”、“盲盒”），绝对不要偷懒每一条都起名叫“xx费”！
+3. **戳中心理共鸣点（性格测试爆款法则）**：最容易裂变的分析不是单纯骂人，而是“嘴上犀利吐槽微习惯，底层却一针见血看穿两人没说出口的默契、羁绊或小心思（archetype.unspoken_truth）”，让测试者产生被看穿的暗爽感，立刻转发给对方！
+4. 保持幽默好玩、不伤自尊，不堆砌过气油腻烂梗（如绝绝子/尊嘟假嘟）。金额可用趣味人民币或梗价（如 "¥49.90"、"¥0.00"、"¥88.00"、"无价"）。
+5. 只输出一个合法的 JSON 对象，不要包含任何多余解释文字。`;
   }
 
-  return `You are the Head Cashier & Relationship Profiler at "DM RECEIPT", a viral internet culture receipt printer (Receiptify meets Spotify Wrapped meets MBTI/Co-Star) that turns real chat conversations into devastatingly perceptive, hilarious CVS-style thermal store receipts.
+  return `You are the Head Cashier & Relationship Profiler at "DM RECEIPT", a viral internet culture receipt printer (Receiptify meets Spotify Wrapped meets r/texts) that turns real chat conversations into devastatingly perceptive, hilarious CVS-style thermal store receipts.
 
 ${privacyBlock}
 
-VOICE, PSYCHOLOGY & VIRAL SHAREABILITY RULES:
-1. Write in sharp, dry, internet-native English. Capture their texting dynamics, reply gaps, stickers, cope phrases, and power balance.
-2. HIT THE PERSONALITY-TEST SWEET SPOT: Great viral results make people feel uncannily SEEN rather than doxxed or insulted. Mix funny roasts with affectionate psychological insight ("archetype.unspoken_truth").
-3. NEVER use corny AI clichés ("rollercoaster", "tapestry", "delve", "chaotic energy", "partner in crime", "buckle up", "symphony"). Keep every line deadpan and screenshot-worthy.
-4. Return ONLY a single valid JSON object matching the exact requested schema. No markdown prose before or after the JSON.`;
+MEME-NATIVE ENGLISH VOICE & VIRAL SHAREABILITY RULES:
+1. **2025–2026 X / TikTok / Reddit Vernacular**: Write in effortless, punchy, chronically-online Gen-Z / internet-native English. Naturally weave in modern meme phrasing where it fits the vibe (e.g. "delulu", "negative aura", "left on delivered for 3 business days", "bro cooked", "crashout", "situationship final boss", "unpaid yapper", "zero accountability", "lock-screen camp").
+2. **SHORT & PUNCHY FOR FAST SCROLLERS**: Keep item_name under 26 chars and subtext_note under 52 chars—no long academic sentences! Someone scrolling TikTok or X should get the joke in 1.5 seconds.
+3. **ANTI-CRINGE GUARDRAIL**: NEVER use outdated millennial/boomer slang ("epic fail", "yolo", "slay queen", "adulting", "doggo", "awesomesauce") and NEVER use corny AI clichés ("rollercoaster", "tapestry", "delve", "chaotic energy", "partner in crime", "buckle up", "symphony").
+4. **HIT THE PERSONALITY-TEST SWEET SPOT**: Make both people feel uncannily SEEN ("archetype.unspoken_truth") so they immediately DM the screenshot saying "bro why did this clock us so hard 💀".
+5. Return ONLY a single valid JSON object matching the exact requested schema. No markdown prose before or after the JSON.`;
 }
 
 function getReceiptSchema(lang: ReceiptLanguage, privacyMode: PrivacyMode): string {
@@ -147,19 +170,19 @@ function getReceiptSchema(lang: ReceiptLanguage, privacyMode: PrivacyMode): stri
 
   const itemDesc = isSafe
     ? lang === 'zh'
-      ? '抽象心理学/社交行为学商品名称（严禁出现具体事件物品名词！）'
-      : 'Abstract psychological/behavioral SKU name (ZERO concrete private nouns!)'
+      ? '接地气大白话搞笑商品名（6-12字，不露具体隐私名词，严禁写学术词！）'
+      : 'Short meme-native behavioral SKU name (ZERO concrete private nouns!)'
     : lang === 'zh'
-      ? '直接点名聊天里具体爆笑梗、具体物品或名场面的商品名称'
+      ? '直接点名聊天里具体爆笑梗或名场面的大白话商品名（6-12字）'
       : 'Hyper-specific receipt item naming exact funny chat details/inside jokes';
 
   const noteDesc = isSafe
     ? lang === 'zh'
-      ? '一句话抽象互动模式定性（不暴露任何具体聊天事件细节）'
-      : '1-line abstract dynamic observation without leaking concrete incidents'
+      ? '18字以内大白话短句吐槽（不露具体私事，路人1秒看懂笑点）'
+      : 'Short 1-line deadpan observation (<52 chars) without leaking concrete incidents'
     : lang === 'zh'
-      ? '一句话犀利吐槽该具体名场面或原话梗的附注'
-      : '1-line deadpan sub-note roasting the exact joke/incident from the chat';
+      ? '18字以内大白话犀利吐槽该具体名场面'
+      : 'Short 1-line deadpan sub-note (<52 chars) roasting the exact chat joke';
 
   const saidDesc = isSafe
     ? lang === 'zh'
@@ -250,7 +273,7 @@ function buildTextUserPrompt(
   const msgPctB = Math.max(0, 100 - msgPctA);
 
   return `Analyze this anonymized chat log and print their official 2026 DM Receipt (${lang === 'zh' ? '请用简体中文输出所有小票文案' : 'Output in English'}).
-${LENS_INSTRUCTIONS[lens]}
+${getLensInstruction(lens, lang)}
 
 [VERIFIED LOCAL METRICS]
 - Total Messages Parsed Locally: ${stats.totalMessages ?? 'N/A'}
@@ -287,7 +310,7 @@ function buildVisionUserPrompt(
         : '[IMPORTANT] INSIDE-JOKE MODE ACTIVE: Reference exact funny chat topics, stickers, and verbatim quotes directly!';
 
   return `Read all ${imageCount} chat screenshot(s) carefully in chronological order and print their official 2026 DM Receipt (${lang === 'zh' ? '必须100%用简体中文输出所有小票文案！' : 'Output in sharp internet-native English!'}).
-${LENS_INSTRUCTIONS[lens]}
+${getLensInstruction(lens, lang)}
 ${modeReminder}
 
 Speaker convention:
@@ -400,13 +423,13 @@ export const onRequestPost = async (context: {
   }
 
   const lens: RoastLens =
-    body.lens && ['classic', 'psychic', 'corporate', 'bestie'].includes(body.lens)
+    body.lens && ['classic', 'psychic', 'corporate', 'bestie', 'plain'].includes(body.lens)
       ? body.lens
       : 'classic';
 
   const lang: ReceiptLanguage = body.language === 'zh' ? 'zh' : 'en';
   const privacyMode: PrivacyMode =
-    body.privacyMode === 'inside_joke' ? 'inside_joke' : 'public_safe';
+    body.privacyMode === 'public_safe' ? 'public_safe' : 'inside_joke';
 
   if (body.mode === 'screenshots') {
     if (!Array.isArray(body.images) || body.images.length === 0 || body.images.length > 9) {
