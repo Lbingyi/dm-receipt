@@ -1,4 +1,4 @@
-export type RoastLens = 'classic' | 'psychic' | 'corporate' | 'bestie';
+export type RoastLens = 'classic' | 'psychic' | 'corporate' | 'bestie' | 'plain';
 export type ReceiptLanguage = 'en' | 'zh';
 export type ReceiptArtTheme = 'classic' | 'minimal' | 'pixel' | 'fairy';
 export type PrivacyMode = 'public_safe' | 'inside_joke';
@@ -9,6 +9,7 @@ export interface RoastLensOption {
   zhLabel: string;
   emoji: string;
   cashierName: string;
+  zhCashierName: string;
   tagline: string;
   zhTagline: string;
 }
