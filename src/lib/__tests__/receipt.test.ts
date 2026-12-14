@@ -96,10 +96,10 @@ call me at 415-555-0199 or marcus@test.io
   });
 
   it('enforces hard PII masking on screenshot phone numbers and scrubs nicknames from store titles', () => {
-    // Always masks 11-digit mobile numbers even when redactNames is false
-    expect(maskSensitivePII('买上了用我号 13812345678')).toBe('买上了用我号 138****5678');
-    expect(maskSensitivePII('买上了用我号 13812345678', true)).toBe(
-      '买上了用我号 [号码已打码]',
+    // Always masks 11-digit mobile numbers even when redactNames is false (using standard dummy test number 13800138000)
+    expect(maskSensitivePII('测试联系号码 13800138000')).toBe('测试联系号码 138****8000');
+    expect(maskSensitivePII('测试联系号码 13800138000', true)).toBe(
+      '测试联系号码 [号码已打码]',
     );
 
     // Preserves store branch numbers, years, and comma-formatted prices
@@ -107,15 +107,15 @@ call me at 415-555-0199 or marcus@test.io
       maskSensitivePII('DELUSION PHARMACY #0234 · 2026 · ¥5,000,000.00'),
     ).toBe('DELUSION PHARMACY #0234 · 2026 · ¥5,000,000.00');
 
-    // Scrubs base nickname ("这花" from "这花7.25") out of store branch title when Redact Names is ON
+    // Scrubs base nickname ("阿杰" from "阿杰12.01") out of store branch title when Redact Names is ON
     const storeTitle = formatSpeakerTokens(
-      '这花杂货铺 & 88VIP代购店 #0725 (账号 13912345678)',
+      '阿杰杂货铺 & 游戏代练店 #0404 (账号 13900139000)',
       true,
-      { personA: '这花', personB: '我方(右)' },
-      { personA: '这花7.25', personB: '我方 (右侧)' },
+      { personA: '阿杰', personB: '我方(右)' },
+      { personA: '阿杰12.01', personB: '我方 (右侧)' },
     );
-    expect(storeTitle).not.toContain('这花');
-    expect(storeTitle).not.toContain('13912345678');
+    expect(storeTitle).not.toContain('阿杰');
+    expect(storeTitle).not.toContain('13900139000');
     expect(storeTitle).toContain('PERSON A杂货铺');
   });
 
