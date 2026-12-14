@@ -36,8 +36,10 @@ export async function prepareScreenshot(
   },
 ): Promise<PreparedScreenshot> {
   const count = options.totalCount ?? 1;
-  const maxWidth = options.maxWidth ?? (count >= 5 ? 920 : 1080);
-  const quality = options.quality ?? (count >= 5 ? 0.78 : 0.82);
+  const defaultMaxWidth = count >= 6 ? 760 : count >= 3 ? 860 : 980;
+  const defaultQuality = count >= 6 ? 0.72 : count >= 3 ? 0.76 : 0.8;
+  const maxWidth = options.maxWidth ?? defaultMaxWidth;
+  const quality = options.quality ?? defaultQuality;
   const img = await loadImageFromFile(file);
 
   const originalWidth = img.naturalWidth || img.width;
