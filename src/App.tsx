@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { Globe, Receipt, Shield, Sparkles, Volume2, VolumeX } from 'lucide-react';
+import { Globe, Receipt, Shield, Volume2, VolumeX } from 'lucide-react';
 import { DropZone, type GeneratePayload } from './components/DropZone';
 import { ErrorBanner } from './components/ErrorBanner';
 import { PresetBar } from './components/PresetBar';
@@ -42,7 +42,7 @@ export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'screenshots' | 'text'>('screenshots');
   const [selectedLens, setSelectedLens] = useState<RoastLens>('classic');
   const [language, setLanguage] = useState<ReceiptLanguage>('en');
-  const [privacyMode, setPrivacyMode] = useState<PrivacyMode>('public_safe');
+  const [privacyMode, setPrivacyMode] = useState<PrivacyMode>('inside_joke');
   const [sfxEnabled, setSfxEnabled] = useState<boolean>(() => {
     try {
       const saved = window.localStorage.getItem('dm-receipt-sfx');
@@ -59,6 +59,7 @@ export const App: React.FC = () => {
   >(defaultPreset.displayNames);
 
   const [savedCustom, setSavedCustom] = useState<SavedCustomReceiptState | null>(null);
+  const [presetCustomPrinted, setPresetCustomPrinted] = useState<boolean>(false);
   const [lastAttemptPayload, setLastAttemptPayload] = useState<GeneratePayload | null>(null);
   const [blockingError, setBlockingError] = useState<{ code?: string; message: string } | null>(
     null,
@@ -87,12 +88,24 @@ export const App: React.FC = () => {
     setPendingUploadSummary(hasPending ? summary : '');
   }, []);
 
+  const applyLanguageSwitch = (nextLang: ReceiptLanguage) => {
+    setLanguage(nextLang);
+    if (activePresetId && !presetCustomPrinted) {
+      const preset = PRESET_SCENARIOS.find((p) => p.id === activePresetId);
+      if (preset) {
+        setReceipt(nextLang === 'zh' ? preset.zhCachedReceipt : preset.cachedReceipt);
+        setDisplayNames(nextLang === 'zh' ? preset.zhDisplayNames : preset.displayNames);
+      }
+    }
+  };
+
   const handleSelectPreset = (preset: PresetScenario) => {
     playRegisterClick(sfxEnabled);
     setActivePresetId(preset.id);
-    setReceipt(preset.cachedReceipt);
+    setPresetCustomPrinted(false);
+    setReceipt(language === 'zh' ? preset.zhCachedReceipt : preset.cachedReceipt);
     setLocalStats(preset.localStats);
-    setDisplayNames(preset.displayNames);
+    setDisplayNames(language === 'zh' ? preset.zhDisplayNames : preset.displayNames);
     setApiError(null);
     setBlockingError(null);
   };
@@ -255,6 +268,7 @@ export const App: React.FC = () => {
       normalized.privacy_mode = payload.privacyMode;
 
       setActivePresetId(targetPresetId);
+      if (targetPresetId) setPresetCustomPrinted(true);
       setReceipt(normalized);
       setLocalStats(computedStats);
       setDisplayNames(computedNames);
@@ -329,7 +343,7 @@ export const App: React.FC = () => {
   const handlePrivacyModeSwitch = (nextMode: PrivacyMode) => {
     setPrivacyMode(nextMode);
     // If user already printed their own chat receipt, immediately re-print in the newly chosen privacy mode!
-    if (activePresetId === null && savedCustom && !isLoading && nextMode !== (receipt.privacy_mode || 'public_safe')) {
+    if (activePresetId === null && savedCustom && !isLoading && nextMode !== (receipt.privacy_mode || 'inside_joke')) {
       runReceiptGeneration(
         {
           ...savedCustom.lastPayload,
@@ -342,7 +356,7 @@ export const App: React.FC = () => {
     }
   };
   const currentReceiptLens = receipt.cashier_lens || 'classic';
-  const currentPrivacyMode = receipt.privacy_mode || 'public_safe';
+  const currentPrivacyMode = receipt.privacy_mode || 'inside_joke';
   const canReprintCustom =
     activePresetId === null &&
     savedCustom !== null &&
@@ -443,7 +457,7 @@ export const App: React.FC = () => {
               type="button"
               onClick={() => {
                 playRegisterClick(sfxEnabled);
-                setLanguage((prev) => (prev === 'en' ? 'zh' : 'en'));
+                applyLanguageSwitch(language === 'en' ? 'zh' : 'en');
               }}
               className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/40 bg-zinc-900 px-3 py-1 font-semibold text-amber-200 hover:border-amber-300"
               title="Switch UI & Receipt Output Language (Default EN for Shipmas Judges)"
@@ -456,10 +470,29 @@ export const App: React.FC = () => {
               <Shield className="h-3.5 w-3.5 text-emerald-400" />
               Zero Database
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300/30 bg-amber-300/10 px-3 py-1 text-amber-200">
-              <Sparkles className="h-3.5 w-3.5" />
-              Merry Shipmas 2026
-            </span>
+
+            <a
+              href="https://github.com/MRX0E"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="author-github-link"
+              className="group inline-flex items-center gap-1.5 rounded-full border border-amber-300/40 bg-amber-300/10 px-3 py-1 font-semibold text-amber-200 transition-all hover:border-amber-300 hover:bg-amber-300 hover:text-zinc-950 hover:shadow-[0_0_18px_rgba(252,211,77,0.35)]"
+              title="Visit MRX (@MRX0E) on GitHub"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                className="h-3.5 w-3.5"
+                aria-hidden="true"
+              >
+                <path
+                  fillRule="evenodd"
+                  clipRule="evenodd"
+                  d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"
+                />
+              </svg>
+              <span>MRX · @MRX0E ↗</span>
+            </a>
           </div>
         </header>
 
@@ -508,7 +541,7 @@ export const App: React.FC = () => {
               language={language}
               onLanguageChange={(lang) => {
                 playRegisterClick(sfxEnabled);
-                setLanguage(lang);
+                applyLanguageSwitch(lang);
               }}
               privacyMode={privacyMode}
               onPrivacyModeChange={handlePrivacyModeSwitch}
@@ -571,6 +604,25 @@ export const App: React.FC = () => {
             />
           </div>
         </main>
+
+        {/* Developer Footer Signature */}
+        <footer className="mt-12 flex flex-col items-center justify-between gap-2 border-t border-zinc-800/70 pt-5 font-mono text-xs text-zinc-500 sm:flex-row">
+          <span>
+            {isZh
+              ? 'DM RECEIPT · 无数据库纯前端解析与无状态热敏小票机'
+              : 'DM RECEIPT · Stateless Chat Receipt & Archetype Printer'}
+          </span>
+          <a
+            href="https://github.com/MRX0E"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 text-zinc-300 transition-colors hover:text-amber-300"
+          >
+            <span>Crafted by</span>
+            <strong className="font-bold text-amber-300">MRX (@MRX0E)</strong>
+            <span>· github.com/MRX0E ↗</span>
+          </a>
+        </footer>
       </div>
     </div>
   );
