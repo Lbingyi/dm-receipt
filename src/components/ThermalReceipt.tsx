@@ -1,6 +1,7 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { toPng } from 'html-to-image';
 import {
+  AlertTriangle,
   Check,
   Copy,
   Download,
@@ -13,14 +14,17 @@ import {
   Receipt,
   RefreshCw,
   RotateCcw,
+  ShieldCheck,
   Sparkles,
   Stamp,
+  XCircle,
 } from 'lucide-react';
 import { ROAST_LENSES } from '../data/presets';
 import { playRegisterClick } from '../lib/printerSfx';
 import { formatSpeakerTokens, resolveDisplayNames } from '../lib/redaction';
 import type {
   LocalStats,
+  PrivacyMode,
   ReceiptAnalysis,
   ReceiptArtTheme,
   ReceiptLanguage,
@@ -33,9 +37,16 @@ interface ThermalReceiptProps {
   localStats?: LocalStats | null;
   explicitDisplayNames?: { personA: string; personB: string };
   activeLens: RoastLens;
+  activePrivacyMode?: PrivacyMode;
   language: ReceiptLanguage;
   sfxEnabled: boolean;
   isLoading?: boolean;
+  onCancelLoading?: () => void;
+  blockingError?: { code?: string; message: string } | null;
+  onRetryFailed?: () => void;
+  onDismissBlockingError?: () => void;
+  printCount?: number;
+  printedAtTime?: string | null;
   isPresetSample?: boolean;
   pendingUploadSummary?: string;
   canReprintWithNewLens?: boolean;
@@ -240,9 +251,16 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
   localStats,
   explicitDisplayNames,
   activeLens,
+  activePrivacyMode = 'public_safe',
   language,
   sfxEnabled,
   isLoading = false,
+  onCancelLoading,
+  blockingError = null,
+  onRetryFailed,
+  onDismissBlockingError,
+  printCount = 0,
+  printedAtTime = null,
   isPresetSample = false,
   pendingUploadSummary = '',
   canReprintWithNewLens = false,
@@ -251,9 +269,24 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
   onRestoreCustomReceipt,
 }) => {
   const isZh = language === 'zh';
+  const [elapsedSec, setElapsedSec] = useState<number>(0);
+
+  useEffect(() => {
+    if (!isLoading) {
+      setElapsedSec(0);
+      return;
+    }
+    setElapsedSec(0);
+    const id = window.setInterval(() => {
+      setElapsedSec((s) => s + 1);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [isLoading]);
   const [artTheme, setArtTheme] = useState<ReceiptArtTheme>('classic');
   const [redStamp, setRedStamp] = useState<boolean>(true);
   const [redactNames, setRedactNames] = useState<boolean>(false);
+  const [hideEventDetails, setHideEventDetails] = useState<boolean>(false);
+  const [blackoutKeys, setBlackoutKeys] = useState<Record<string, boolean>>({});
   const [showNameEditor, setShowNameEditor] = useState<boolean>(false);
   const [customNameA, setCustomNameA] = useState<string>('');
   const [customNameB, setCustomNameB] = useState<string>('');
@@ -261,6 +294,14 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
   const [copiedShare, setCopiedShare] = useState<boolean>(false);
 
   const receiptRef = useRef<HTMLDivElement>(null);
+
+  const rawDetected = useMemo(
+    () => ({
+      personA: receipt.participants_detected?.person_a_label,
+      personB: receipt.participants_detected?.person_b_label,
+    }),
+    [receipt.participants_detected],
+  );
 
   const baseNames = useMemo(
     () =>
@@ -280,7 +321,15 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
     [baseNames, customNameA, customNameB],
   );
 
-  const fmt = (text: string) => formatSpeakerTokens(text, redactNames, resolvedNames);
+  const fmt = (text: string) =>
+    formatSpeakerTokens(text, redactNames, resolvedNames, rawDetected);
+
+  const toggleLineBlackout = (key: string) => {
+    playRegisterClick(sfxEnabled);
+    setBlackoutKeys((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const isBlackedOut = (key: string) => Boolean(blackoutKeys[key]);
 
   const shownPersonA = redactNames ? 'PERSON A' : resolvedNames.personA;
   const shownPersonB = redactNames ? 'PERSON B' : resolvedNames.personB;
@@ -517,12 +566,12 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
         </div>
       )}
 
-      {/* One-Click Re-Print with Newly Selected Cashier Style Banner */}
+      {/* One-Click Re-Print with Newly Selected Cashier Style or Privacy Mode Banner */}
       {canReprintWithNewLens && onReprintWithLens && !isLoading && (
         <div className="mb-3 flex w-full max-w-[435px] items-center justify-between gap-2 rounded-xl border border-amber-300/60 bg-amber-300/15 px-3.5 py-2.5 font-mono text-xs text-amber-100 shadow-lg">
           <span>
             {isZh
-              ? `已选新风格「${pendingLensMeta.emoji} ${pendingLensMeta.zhLabel}」：`
+              ? `已选「${pendingLensMeta.emoji} ${pendingLensMeta.zhLabel} · ${activePrivacyMode === 'inside_joke' ? '私聊原梗' : '防社死脱敏'}」：`
               : `Switched to "${pendingLensMeta.emoji} ${pendingLensMeta.label}":`}
           </span>
           <button
@@ -531,7 +580,7 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
             className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-amber-300 px-3 py-1.5 font-bold text-zinc-950 shadow hover:bg-amber-200"
           >
             <RefreshCw className="h-3.5 w-3.5" />
-            <span>{isZh ? '用该风格重打刚才的聊天' : 'Re-Print With This Style'}</span>
+            <span>{isZh ? '点此重新生成小票' : 'Re-Print Receipt'}</span>
           </button>
         </div>
       )}
@@ -603,10 +652,10 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
         </div>
       </div>
 
-      {/* Action Controls Bar (Redact, Edit Names, Copy, Save PNG) */}
-      <div className="mb-3 w-full max-w-[435px] rounded-xl border border-zinc-800 bg-zinc-900/80 px-3 py-2">
+      {/* Action Controls Bar (Redact, Hide Details, Edit Names, Copy, Save PNG) */}
+      <div className="mb-2 w-full max-w-[435px] rounded-xl border border-zinc-800 bg-zinc-900/80 px-3 py-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               data-testid="redact-names-toggle"
@@ -615,7 +664,7 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
                 playRegisterClick(sfxEnabled);
                 setRedactNames((prev) => !prev);
               }}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 font-mono text-xs font-semibold transition-all ${
+              className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1.5 font-mono text-xs font-semibold transition-all ${
                 redactNames
                   ? 'border-emerald-400/70 bg-emerald-500/15 text-emerald-300'
                   : 'border-zinc-700 bg-zinc-950 text-zinc-200 hover:border-zinc-500'
@@ -629,11 +678,42 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
               <span>
                 {redactNames
                   ? isZh
-                    ? '已打码'
+                    ? '已码人名'
                     : 'Names Redacted'
                   : isZh
                     ? '打码人名'
                     : 'Redact Names'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              data-testid="hide-details-toggle"
+              aria-pressed={hideEventDetails}
+              onClick={() => {
+                playRegisterClick(sfxEnabled);
+                setHideEventDetails((prev) => !prev);
+              }}
+              className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1.5 font-mono text-xs font-semibold transition-all ${
+                hideEventDetails
+                  ? 'border-amber-300/80 bg-amber-300/15 text-amber-200'
+                  : 'border-zinc-700 bg-zinc-950 text-zinc-300 hover:border-zinc-500'
+              }`}
+              title={
+                isZh
+                  ? '一键涂黑所有具体事件附注与聊天原话，仅保留好玩的账单标题'
+                  : 'Black out all specific event sub-notes and raw quotes for safe public sharing'
+              }
+            >
+              <ShieldCheck className="h-3.5 w-3.5 text-amber-300" />
+              <span>
+                {hideEventDetails
+                  ? isZh
+                    ? '已隐细节'
+                    : 'Details Hidden'
+                  : isZh
+                    ? '隐去细节'
+                    : 'Hide Details'}
               </span>
             </button>
 
@@ -716,25 +796,106 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
         )}
       </div>
 
-      {/* Subtle v1.1 Story Format Hook Pill Above Receipt */}
-      <div className="mb-2.5 flex items-center gap-1.5 font-mono text-[11px] text-zinc-500">
-        <Lock className="h-3 w-3" />
-        <span>9:16 Wrapped Story (v1.1 · Request in Feedback)</span>
+      {/* Surgical Tap-to-Blackout Tip + v1.1 Story Pill */}
+      <div className="mb-2.5 flex w-full max-w-[435px] flex-col items-center gap-1 text-center font-mono text-[10.5px] text-zinc-400">
+        <span>
+          {isZh
+            ? '💡 隐私小贴士：直接点击小票上的任意明细、原话或红绿旗，可单独给该行打上黑条马赛克！'
+            : '💡 Privacy tip: Click any line item, quote, or flag on the receipt to black it out individually!'}
+        </span>
+        <span className="flex items-center gap-1 text-zinc-500">
+          <Lock className="h-2.5 w-2.5" />
+          <span>9:16 Wrapped Story (v1.1 · Request in Feedback)</span>
+        </span>
       </div>
 
       {/* Exportable Receipt Card */}
       <div className="relative w-full max-w-[435px]">
         {isLoading && (
-          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center rounded-xl bg-zinc-950/80 p-6 text-center backdrop-blur-sm">
-            <Loader2 className="h-8 w-8 animate-spin text-amber-300" />
-            <p className="mt-3 font-mono text-sm font-bold text-amber-200">
-              {isZh ? '热敏打印机正在出单...' : 'Thermal Printer Running...'}
-            </p>
-            <p className="mt-1 font-mono text-xs text-zinc-300">
-              {isZh
-                ? '正在逐张读取截图气泡、破译潜台词与依恋人格（约 4–8 秒）'
-                : 'Reading chat bubbles, reply gaps & unspoken subtext (~4–8s)'}
-            </p>
+          <div className="absolute inset-0 z-20 flex items-start justify-center rounded-xl bg-zinc-950/75 p-4 pt-20 backdrop-blur-sm">
+            <div className="w-full max-w-[360px] rounded-2xl border border-amber-300/50 bg-zinc-950 p-6 text-center shadow-[0_20px_50px_rgba(0,0,0,0.9)]">
+              <Loader2 className="mx-auto h-9 w-9 animate-spin text-amber-300" />
+              <p className="mt-3 font-mono text-sm font-bold text-amber-200">
+                {isZh
+                  ? `热敏打印机正在出单... (${elapsedSec}s)`
+                  : `Thermal Printer Running... (${elapsedSec}s)`}
+              </p>
+              <p className="mt-2 font-mono text-xs leading-relaxed text-zinc-100">
+                {elapsedSec < 6
+                  ? isZh
+                    ? '正在上传并逐张识别聊天截图与互动细节...'
+                    : 'Uploading & scanning chat bubbles...'
+                  : elapsedSec < 14
+                    ? isZh
+                      ? '收银员正在按所选风格核算账单与潜台词...'
+                      : 'Cashier is drafting itemized charges & subtext...'
+                    : isZh
+                      ? '主节点排队中，已自动切换高速备用模型加速出单（最长 26s 自动熔断）...'
+                      : 'Primary model busy—automatically switched to fast backup model...'}
+              </p>
+              {onCancelLoading && (
+                <button
+                  type="button"
+                  onClick={onCancelLoading}
+                  className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 px-3.5 py-1.5 font-mono text-xs font-semibold text-zinc-200 hover:border-red-400 hover:text-red-300"
+                >
+                  <XCircle className="h-3.5 w-3.5" />
+                  <span>{isZh ? '取消本次等待' : 'Cancel'}</span>
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* UNMISTAKABLE High-Contrast In-Place Failure Dialog */}
+        {!isLoading && blockingError && (
+          <div
+            data-testid="receipt-blocking-error"
+            className="absolute inset-0 z-20 flex items-start justify-center rounded-xl bg-zinc-950/75 p-4 pt-16 backdrop-blur-sm"
+          >
+            <div className="w-full max-w-[375px] rounded-2xl border-2 border-red-500/80 bg-zinc-950 p-6 text-center shadow-[0_24px_60px_rgba(0,0,0,0.95)]">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-red-500/40 bg-red-500/20 text-red-400">
+                <AlertTriangle className="h-6 w-6" />
+              </div>
+              <h3 className="mt-3 font-mono text-base font-black text-red-300">
+                {isZh ? '本次新小票生成失败！' : 'New Receipt Print Failed!'}
+              </h3>
+              {blockingError.code && (
+                <span className="mt-1.5 inline-block rounded border border-red-500/40 bg-red-950 px-2 py-0.5 font-mono text-[10.5px] font-bold text-red-200">
+                  {blockingError.code}
+                </span>
+              )}
+              <p className="mt-3 font-mono text-xs leading-relaxed text-zinc-100">
+                {blockingError.message}
+              </p>
+              <p className="mt-2.5 rounded-lg bg-amber-400/10 px-2.5 py-1.5 font-mono text-[11px] font-semibold text-amber-300">
+                {isZh
+                  ? '注：下方保留的是你上一张旧小票，尚未被替换'
+                  : 'Note: Your previous receipt is preserved underneath'}
+              </p>
+
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                {onRetryFailed && (
+                  <button
+                    type="button"
+                    onClick={onRetryFailed}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-amber-300 px-4 py-2 font-mono text-xs font-bold text-zinc-950 shadow-lg hover:bg-amber-200"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    <span>{isZh ? '立即重试本次生成' : 'Retry Now'}</span>
+                  </button>
+                )}
+                {onDismissBlockingError && (
+                  <button
+                    type="button"
+                    onClick={onDismissBlockingError}
+                    className="inline-flex items-center gap-1 rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2 font-mono text-xs font-semibold text-zinc-200 hover:border-zinc-500 hover:text-white"
+                  >
+                    <span>{isZh ? '关闭提示，看回旧小票' : 'Dismiss & View Previous'}</span>
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
         )}
 
@@ -768,7 +929,7 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
               <h2
                 className={`mt-1.5 font-mono text-lg font-black leading-tight sm:text-xl ${themeStyles.titleText}`}
               >
-                {receipt.store_header.branch_name}
+                {fmt(receipt.store_header.branch_name)}
               </h2>
 
               <p
@@ -788,6 +949,19 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
                 >
                   {displayedLensMeta.cashierName}
                 </span>
+                {!isPresetSample && (
+                  <span
+                    className={`rounded border px-2 py-0.5 font-bold ${themeStyles.divider} ${themeStyles.strongText}`}
+                  >
+                    {receipt.privacy_mode === 'inside_joke'
+                      ? isZh
+                        ? '🔓 私聊原梗版'
+                        : '🔓 INSIDE-JOKE'
+                      : isZh
+                        ? '🛡️ 外发脱敏版'
+                        : '🛡️ SHARE-SAFE'}
+                  </span>
+                )}
                 {receipt.is_local_fallback && (
                   <span className="rounded border border-zinc-800 bg-amber-200 px-1.5 py-0.5 font-bold text-zinc-900">
                     LOCAL MODE
@@ -808,7 +982,12 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
               </div>
               <div className="flex justify-between gap-2">
                 <span>{isZh && !isPresetSample ? '流水单号:' : 'ORDER #:'}</span>
-                <span>{receiptSerial}</span>
+                <span>
+                  {receiptSerial}
+                  {!isPresetSample && printCount > 0
+                    ? ` · #${printCount}${printedAtTime ? ` (${printedAtTime})` : ''}`
+                    : ''}
+                </span>
               </div>
               {localStats?.totalMessages ? (
                 <div className="flex justify-between gap-2">
@@ -869,26 +1048,47 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
               </div>
 
               <div className={`divide-y divide-dotted ${artTheme === 'pixel' ? 'divide-[#2A3150]' : artTheme === 'fairy' ? 'divide-[#E9D5FF]' : 'divide-zinc-300'}`}>
-                {receipt.line_items.map((item, idx) => (
-                  <div key={idx} className="py-2">
-                    <div
-                      className={`flex items-baseline justify-between gap-2 font-mono text-xs font-extrabold ${themeStyles.strongText}`}
-                    >
-                      <div className="flex items-baseline gap-1.5">
-                        <span className={`inline-block min-w-[34px] text-[11px] font-bold ${themeStyles.mutedText}`}>
-                          {item.qty}
+                {receipt.line_items.map((item, idx) => {
+                  const rowMasked = isBlackedOut(`item-row-${idx}`);
+                  const noteMasked = hideEventDetails || isBlackedOut(`item-note-${idx}`);
+                  return (
+                    <div key={idx} className="py-2">
+                      <div
+                        onClick={() => toggleLineBlackout(`item-row-${idx}`)}
+                        title={isZh ? '点击可涂黑/恢复此项标题' : 'Click to toggle blackout on this item'}
+                        className={`flex cursor-pointer items-baseline justify-between gap-2 font-mono text-xs font-extrabold hover:opacity-80 ${themeStyles.strongText}`}
+                      >
+                        <div className="flex items-baseline gap-1.5">
+                          <span className={`inline-block min-w-[34px] text-[11px] font-bold ${themeStyles.mutedText}`}>
+                            {item.qty}
+                          </span>
+                          <span>
+                            {rowMasked
+                              ? isZh
+                                ? '████████ [机密消费项已涂黑]'
+                                : '████████ [CLASSIFIED SKU]'
+                              : fmt(item.item_name)}
+                          </span>
+                        </div>
+                        <span className="shrink-0 font-mono text-xs font-black">
+                          {item.price}
                         </span>
-                        <span>{fmt(item.item_name)}</span>
                       </div>
-                      <span className="shrink-0 font-mono text-xs font-black">
-                        {item.price}
-                      </span>
+                      <p
+                        onClick={() => toggleLineBlackout(`item-note-${idx}`)}
+                        title={isZh ? '点击可单独涂黑/恢复此条具体细节' : 'Click to toggle blackout on this detail'}
+                        className={`mt-0.5 cursor-pointer pl-[40px] font-mono text-[10.5px] leading-snug hover:opacity-75 ${themeStyles.mutedText}`}
+                      >
+                        ↳{' '}
+                        {rowMasked || noteMasked
+                          ? isZh
+                            ? '██████████ [具体事件细节已脱敏隐藏]'
+                            : '██████████ [EVENT DETAILS REDACTED]'
+                          : fmt(item.subtext_note)}
+                      </p>
                     </div>
-                    <p className={`mt-0.5 pl-[40px] font-mono text-[10.5px] leading-snug ${themeStyles.mutedText}`}>
-                      ↳ {fmt(item.subtext_note)}
-                    </p>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </section>
 
@@ -956,21 +1156,39 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
                   : 'SUBTEXT DECODER (SAID VS. MEANT)'}
               </div>
               <div className="mt-1.5 space-y-2">
-                {receipt.subtext_translator.map((entry, idx) => (
-                  <div
-                    key={idx}
-                    className={`px-2.5 py-1.5 font-mono text-[10.5px] ${themeStyles.subtextBox}`}
-                  >
-                    <div className={`font-bold ${themeStyles.bodyText}`}>
-                      [{fmt(entry.speaker)}] {isZh && !isPresetSample ? '原话:' : 'TYPED:'} &ldquo;
-                      {fmt(entry.what_they_said)}&rdquo;
+                {receipt.subtext_translator.map((entry, idx) => {
+                  const quoteMasked = hideEventDetails || isBlackedOut(`quote-${idx}`);
+                  return (
+                    <div
+                      key={idx}
+                      onClick={() => toggleLineBlackout(`quote-${idx}`)}
+                      title={isZh ? '点击可单独涂黑/恢复此条原话' : 'Click to toggle blackout on this quote'}
+                      className={`cursor-pointer px-2.5 py-1.5 font-mono text-[10.5px] transition-opacity hover:opacity-85 ${themeStyles.subtextBox}`}
+                    >
+                      <div className={`font-bold ${themeStyles.bodyText}`}>
+                        [{fmt(entry.speaker)}]{' '}
+                        {isZh && !isPresetSample
+                          ? receipt.privacy_mode === 'public_safe'
+                            ? '表面姿态:'
+                            : '原话:'
+                          : receipt.privacy_mode === 'public_safe'
+                            ? 'SURFACE VIBE:'
+                            : 'TYPED:'}{' '}
+                        {quoteMasked ? (
+                          <span>
+                            {isZh ? '████████ [原话已打码防社死]' : '████████ [QUOTE REDACTED]'}
+                          </span>
+                        ) : (
+                          <span>&ldquo;{fmt(entry.what_they_said)}&rdquo;</span>
+                        )}
+                      </div>
+                      <div className={`mt-0.5 font-semibold ${themeStyles.strongText}`}>
+                        ⇒ {isZh && !isPresetSample ? '真实潜台词:' : 'BRAIN MEANT:'}{' '}
+                        {fmt(entry.what_they_meant)}
+                      </div>
                     </div>
-                    <div className={`mt-0.5 font-semibold ${themeStyles.strongText}`}>
-                      ⇒ {isZh && !isPresetSample ? '真实潜台词:' : 'BRAIN MEANT:'}{' '}
-                      {fmt(entry.what_they_meant)}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </section>
 
@@ -980,18 +1198,46 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
                 {isZh && !isPresetSample ? '质检加分项与高危预警' : 'QUALITY INSPECTION FLAGS'}
               </div>
               <ul className="mt-1 space-y-1">
-                {receipt.flags.green_flags.map((flag, i) => (
-                  <li key={`g-${i}`} className={`flex items-start gap-1.5 ${themeStyles.bodyText}`}>
-                    <span className={`shrink-0 font-black ${themeStyles.greenTag}`}>[+OK]</span>
-                    <span>{fmt(flag)}</span>
-                  </li>
-                ))}
-                {receipt.flags.red_flags.map((flag, i) => (
-                  <li key={`r-${i}`} className={`flex items-start gap-1.5 ${themeStyles.strongText}`}>
-                    <span className={`shrink-0 font-black ${themeStyles.redTag}`}>[!FLG]</span>
-                    <span>{fmt(flag)}</span>
-                  </li>
-                ))}
+                {receipt.flags.green_flags.map((flag, i) => {
+                  const masked = isBlackedOut(`gflag-${i}`);
+                  return (
+                    <li
+                      key={`g-${i}`}
+                      onClick={() => toggleLineBlackout(`gflag-${i}`)}
+                      title={isZh ? '点击可涂黑/恢复此条' : 'Click to toggle blackout'}
+                      className={`flex cursor-pointer items-start gap-1.5 hover:opacity-75 ${themeStyles.bodyText}`}
+                    >
+                      <span className={`shrink-0 font-black ${themeStyles.greenTag}`}>[+OK]</span>
+                      <span>
+                        {masked
+                          ? isZh
+                            ? '████████ [具体细节已隐藏]'
+                            : '████████ [REDACTED]'
+                          : fmt(flag)}
+                      </span>
+                    </li>
+                  );
+                })}
+                {receipt.flags.red_flags.map((flag, i) => {
+                  const masked = isBlackedOut(`rflag-${i}`);
+                  return (
+                    <li
+                      key={`r-${i}`}
+                      onClick={() => toggleLineBlackout(`rflag-${i}`)}
+                      title={isZh ? '点击可涂黑/恢复此条' : 'Click to toggle blackout'}
+                      className={`flex cursor-pointer items-start gap-1.5 hover:opacity-75 ${themeStyles.strongText}`}
+                    >
+                      <span className={`shrink-0 font-black ${themeStyles.redTag}`}>[!FLG]</span>
+                      <span>
+                        {masked
+                          ? isZh
+                            ? '████████ [具体高危细节已隐藏]'
+                            : '████████ [REDACTED]'
+                          : fmt(flag)}
+                      </span>
+                    </li>
+                  );
+                })}
               </ul>
             </section>
 

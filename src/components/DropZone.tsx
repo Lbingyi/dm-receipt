@@ -8,13 +8,14 @@ import {
   Lock,
   Printer,
   Scissors,
+  ShieldAlert,
   Trash2,
   Upload,
 } from 'lucide-react';
 import { ROAST_LENSES } from '../data/presets';
 import { prepareScreenshot, type PreparedScreenshot } from '../lib/imagePrep';
 import { playRegisterClick } from '../lib/printerSfx';
-import type { ReceiptLanguage, RoastLens } from '../types/receipt';
+import type { PrivacyMode, ReceiptLanguage, RoastLens } from '../types/receipt';
 import { PrivacyNotice } from './PrivacyNotice';
 
 const MAX_SCREENSHOTS = 9;
@@ -26,6 +27,7 @@ export interface GeneratePayload {
   uploadedFile: File | null;
   lens: RoastLens;
   language: ReceiptLanguage;
+  privacyMode: PrivacyMode;
 }
 
 interface DropZoneProps {
@@ -35,6 +37,8 @@ interface DropZoneProps {
   onSelectLens: (lens: RoastLens) => void;
   language: ReceiptLanguage;
   onLanguageChange: (lang: ReceiptLanguage) => void;
+  privacyMode: PrivacyMode;
+  onPrivacyModeChange: (mode: PrivacyMode) => void;
   sfxEnabled: boolean;
   isLoading: boolean;
   isShowingPreset: boolean;
@@ -49,6 +53,8 @@ export const DropZone: React.FC<DropZoneProps> = ({
   onSelectLens,
   language,
   onLanguageChange,
+  privacyMode,
+  onPrivacyModeChange,
   sfxEnabled,
   isLoading,
   isShowingPreset,
@@ -207,6 +213,7 @@ export const DropZone: React.FC<DropZoneProps> = ({
       uploadedFile,
       lens: selectedLens,
       language,
+      privacyMode,
     });
   };
 
@@ -479,40 +486,97 @@ export const DropZone: React.FC<DropZoneProps> = ({
 
       {prepError && <p className="mt-2 font-mono text-xs text-amber-300">{prepError}</p>}
 
-      {/* Receipt Output Language Toggle */}
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-800 bg-zinc-950/70 px-3.5 py-2.5">
-        <div className="flex items-center gap-2 font-mono text-xs text-zinc-300">
-          <Globe className="h-3.5 w-3.5 text-amber-300" />
-          <span className="font-semibold">
-            {isZh ? '小票打印语言' : 'Receipt Print Language'}
-          </span>
+      {/* Receipt Output Language & Event Desensitization Mode */}
+      <div className="mt-4 space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-zinc-800 bg-zinc-950/70 px-3.5 py-2.5">
+          <div className="flex items-center gap-2 font-mono text-xs text-zinc-300">
+            <Globe className="h-3.5 w-3.5 text-amber-300" />
+            <span className="font-semibold">
+              {isZh ? '小票打印语言' : 'Receipt Print Language'}
+            </span>
+          </div>
+
+          <div className="inline-flex rounded-lg border border-zinc-800 bg-zinc-900 p-0.5 font-mono text-xs">
+            <button
+              type="button"
+              data-testid="lang-btn-en"
+              onClick={() => onLanguageChange('en')}
+              className={`rounded-md px-2.5 py-1 font-semibold transition-colors ${
+                language === 'en'
+                  ? 'bg-amber-300 text-zinc-950'
+                  : 'text-zinc-400 hover:text-zinc-200'
+              }`}
+            >
+              EN · English
+            </button>
+            <button
+              type="button"
+              data-testid="lang-btn-zh"
+              onClick={() => onLanguageChange('zh')}
+              className={`rounded-md px-2.5 py-1 font-semibold transition-colors ${
+                language === 'zh'
+                  ? 'bg-amber-300 text-zinc-950'
+                  : 'text-zinc-400 hover:text-zinc-200'
+              }`}
+            >
+              中文热梗小票
+            </button>
+          </div>
         </div>
 
-        <div className="inline-flex rounded-lg border border-zinc-800 bg-zinc-900 p-0.5 font-mono text-xs">
-          <button
-            type="button"
-            data-testid="lang-btn-en"
-            onClick={() => onLanguageChange('en')}
-            className={`rounded-md px-2.5 py-1 font-semibold transition-colors ${
-              language === 'en'
-                ? 'bg-amber-300 text-zinc-950'
-                : 'text-zinc-400 hover:text-zinc-200'
-            }`}
-          >
-            EN · English
-          </button>
-          <button
-            type="button"
-            data-testid="lang-btn-zh"
-            onClick={() => onLanguageChange('zh')}
-            className={`rounded-md px-2.5 py-1 font-semibold transition-colors ${
-              language === 'zh'
-                ? 'bg-amber-300 text-zinc-950'
-                : 'text-zinc-400 hover:text-zinc-200'
-            }`}
-          >
-            中文热梗小票
-          </button>
+        {/* Event Desensitization Level Selector */}
+        <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 px-3.5 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-mono text-xs text-zinc-300">
+              <ShieldAlert className="h-3.5 w-3.5 text-emerald-400" />
+              <span className="font-semibold">
+                {isZh ? '事件与原话脱敏力度' : 'Event & Quote Privacy Level'}
+              </span>
+            </div>
+
+            <div className="inline-flex rounded-lg border border-zinc-800 bg-zinc-900 p-0.5 font-mono text-xs">
+              <button
+                type="button"
+                data-testid="privacy-mode-safe"
+                onClick={() => {
+                  playRegisterClick(sfxEnabled);
+                  onPrivacyModeChange('public_safe');
+                }}
+                className={`rounded-md px-2.5 py-1 font-semibold transition-colors ${
+                  privacyMode === 'public_safe'
+                    ? 'bg-emerald-400 text-zinc-950'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                {isZh ? '🛡️ 外发防社死 (事件脱敏)' : '🛡️ Share-Safe (Abstracted)'}
+              </button>
+              <button
+                type="button"
+                data-testid="privacy-mode-raw"
+                onClick={() => {
+                  playRegisterClick(sfxEnabled);
+                  onPrivacyModeChange('inside_joke');
+                }}
+                className={`rounded-md px-2.5 py-1 font-semibold transition-colors ${
+                  privacyMode === 'inside_joke'
+                    ? 'bg-amber-300 text-zinc-950'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                {isZh ? '🔓 损友私聊 (保留原梗)' : '🔓 Inside-Joke (Specific)'}
+              </button>
+            </div>
+          </div>
+
+          <p className="mt-1.5 text-[11px] leading-snug text-zinc-400">
+            {privacyMode === 'public_safe'
+              ? isZh
+                ? '已开启防社死保护：所有手机号/账号强制打码，具体私事与原话将自动转化为“仅当事人秒懂、外人看不透”的幽默代号，发朋友圈无压力。'
+                : 'Share-Safe active: Phone numbers & IDs are auto-masked, and specific private events/quotes are abstracted into coded retail metaphors safe for public timelines.'
+              : isZh
+                ? '私聊原梗模式：保留具体搞笑原话与细节（注：手机号、微信号、密码等硬隐私依然 100% 自动打码拦截）。'
+                : 'Inside-Joke mode: Keeps specific funny chat quotes for sharing privately with your friend (phone numbers & IDs are still 100% auto-masked).'}
+          </p>
         </div>
       </div>
 
