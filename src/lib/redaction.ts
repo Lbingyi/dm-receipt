@@ -102,7 +102,7 @@ function replaceNameCandidate(
 
   let out = source.replace(new RegExp(escapeRegExp(trimmed), 'gi'), replacement);
 
-  // Also scrub base nickname before parentheses or numbers (e.g. "这花7.25" -> "这花", "Liam (CEO)" -> "Liam")
+  // Also scrub base nickname before parentheses or numbers (e.g. "阿杰12.01" -> "阿杰", "Liam (CEO)" -> "Liam")
   const basePart = trimmed
     .split(/\s+|\(|（/)[0]
     ?.replace(/\d+(\.\d+)?$/, '')
