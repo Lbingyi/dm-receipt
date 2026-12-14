@@ -7,6 +7,7 @@ export const ROAST_LENSES: RoastLensOption[] = [
     zhLabel: '冷面收银员',
     emoji: '🧾',
     cashierName: 'REG #04 · JADED CLERK',
+    zhCashierName: '04号收银台 · 厌世店员',
     tagline: 'Dry CVS receipt humor & itemized emotional damages',
     zhTagline: '超市小票式冷幽默，把字里行间全算成精神损失费',
   },
@@ -16,6 +17,7 @@ export const ROAST_LENSES: RoastLensOption[] = [
     zhLabel: '心理读心大师',
     emoji: '🔮',
     cashierName: 'REG #09 · CO-STAR ORACLE',
+    zhCashierName: '09号收银台 · 读心大师',
     tagline: 'Attachment styles, unspoken crushes & nervous-system truth',
     zhTagline: '专扒依恋人格、嘴硬心软与没说出口的潜台词',
   },
@@ -25,6 +27,7 @@ export const ROAST_LENSES: RoastLensOption[] = [
     zhLabel: '大厂 HR 审计',
     emoji: '💼',
     cashierName: 'REG #02 · PEOPLE OPS',
+    zhCashierName: '02号收银台 · 大厂HR',
     tagline: 'Treats your chat like a Q4 KPI review & PIP warning',
     zhTagline: '把聊天当 Q4 绩效考核，秒回算 SLA、鸽人开除警告',
   },
@@ -34,8 +37,19 @@ export const ROAST_LENSES: RoastLensOption[] = [
     zhLabel: '毒舌损友锐评',
     emoji: '💅',
     cashierName: 'REG #07 · GROUPCHAT INTERVENTION',
+    zhCashierName: '07号收银台 · 毒舌损友',
     tagline: 'Clocks every excuse while secretly rooting for you',
     zhTagline: '像最懂你们的损友：一边拆穿借口，一边看破羁绊',
+  },
+  {
+    id: 'plain',
+    label: 'Plain Deadpan',
+    zhLabel: '冷淡大白话',
+    emoji: '🧊',
+    cashierName: 'REG #00 · PLAIN TALK',
+    zhCashierName: '00号收银台 · 冷淡白话',
+    tagline: 'Zero slang, ultra-flat everyday truths',
+    zhTagline: '零网络词零感叹号，面无表情用大白话扎心',
   },
 ];
 
@@ -55,22 +69,31 @@ export interface PresetScenario {
     personA: string;
     personB: string;
   };
+  zhDisplayNames: {
+    personA: string;
+    personB: string;
+  };
   localStats: LocalStats;
   sampleTranscript: string;
   cachedReceipt: ReceiptAnalysis;
+  zhCachedReceipt: ReceiptAnalysis;
 }
 
 export const PRESET_SCENARIOS: PresetScenario[] = [
   {
     id: '3am-situationship',
     buttonLabel: '3AM Situationship',
-    zhButtonLabel: '凌晨3点暧昧拉扯',
+    zhButtonLabel: '凌晨2点暧昧拉扯',
     emoji: '🚩',
     tagline: '7 months of "we’re just vibing" and 4-hour reply gaps',
-    zhTagline: '聊了7个月还不确认关系，白天失踪半夜发“睡了吗”',
+    zhTagline: '白天失踪像掉海里，凌晨两点准时闪现发“睡了吗”',
     displayNames: {
       personA: 'Chloe',
       personB: 'Marcus',
+    },
+    zhDisplayNames: {
+      personA: '小鹿',
+      personB: '陈某',
     },
     localStats: {
       sourceType: 'paste',
@@ -196,17 +219,119 @@ export const PRESET_SCENARIOS: PresetScenario[] = [
         share_dare: 'DARE: Drop this receipt in the chat with zero caption. First to type "lol accurate" loses.',
       },
     },
+    zhCachedReceipt: {
+      store_header: {
+        branch_name: '深夜海王水产急诊部 #0234',
+        vibe_diagnosis: '无名分恋爱实习 · 第七个月续费单',
+        danger_level: 'BIOHAZARD',
+      },
+      participants_detected: {
+        person_a_label: 'PERSON_A',
+        person_b_label: 'PERSON_B',
+      },
+      archetype: {
+        archetype_title: '秒回显微镜女孩 × 凌晨两点诈尸选手',
+        attachment_pairing: 'PERSON_A (连标点符号都要复盘) × PERSON_B (只谈感觉不给名分)',
+        compatibility_note: '94% 半夜宿命拉扯 · 6% 白天能找着活人',
+        unspoken_truth:
+          'PERSON_A 嘴硬说“顺其自然”是怕多问一句就把人吓跑；PERSON_B 凌晨两点半突然提那件落下的卫衣，是因为发现你不主动找他之后真坐不住了。',
+      },
+      line_items: [
+        {
+          qty: '94杯',
+          item_name: '三连发后秒补“没事哈哈”特饮',
+          subtext_note: '大胆提问90秒未获回复，火速自己找台阶撤退',
+          price: '¥149.90',
+        },
+        {
+          qty: '247分',
+          item_name: '“今天工作巨忙”标准时差盲盒',
+          subtext_note: '你回消息像开了自动挂，他回消息像隔海寄信鸽',
+          price: '¥89.50',
+        },
+        {
+          qty: '41%',
+          item_name: '凌晨01:42“睡了吗”夜间闹钟',
+          subtext_note: '太阳不下山绝不喘气，一过半夜准时仰卧起坐',
+          price: '¥420.00',
+        },
+        {
+          qty: '1件',
+          item_name: '扣押七个月未归还的人质卫衣',
+          subtext_note: '口头声明“现阶段不想谈恋爱”，衣服倒是死活不退',
+          price: '¥0.00',
+        },
+        {
+          qty: '68条',
+          item_name: '硬甩抖音搞笑视频破冰套餐',
+          subtext_note: '一个人苦苦扛起了整个对话框 83% 的活跃度 KPI',
+          price: '¥299.00',
+        },
+        {
+          qty: '4个群',
+          item_name: '表面回笑脸·背地闺蜜团审判席',
+          subtext_note: '对话框敲下“我懂 :)”，反手截屏发群里逐帧破案',
+          price: '无价',
+        },
+      ],
+      simp_meter: {
+        chaser: 'PERSON_A',
+        person_a_score: 96,
+        person_b_score: 11,
+        verdict: 'PERSON_A 盯锁屏像盯股票大盘，PERSON_B 回微信像逢年过节才抽空批奏折。',
+      },
+      flags: {
+        green_flags: [
+          '对着隔了四小时才回的一句“哈哈”还能丝滑接上话',
+          '至少目前还没出现写小作文被回一个“大拇指”表情',
+        ],
+        red_flags: [
+          '全网最铁的深夜网友，一到白天立刻互不认识',
+          '嘴上答应不贴标签，脑子里连以后养什么猫都选好了',
+        ],
+      },
+      subtext_translator: [
+        {
+          speaker: 'PERSON_B',
+          what_they_said: '我很喜欢现在这种氛围，不想太快被关系束缚',
+          what_they_meant: '我想白嫖对象的全套情绪价值，但不想交转正押金。',
+        },
+        {
+          speaker: 'PERSON_A',
+          what_they_said: '我也觉得顺其自然挺好的呀 :)',
+          what_they_meant: '我那四个好闺蜜已经连你星座带大名一起骂八百遍了。',
+        },
+      ],
+      iconic_lore: {
+        era_title: '《那件被扣作人质的连帽卫衣》',
+        lore_summary:
+          '一个下午两点连发三条视频试探动静，一个凌晨两点半凭空闪现问睡没睡。谁也不肯先捅破窗户纸，全靠一件卫衣把这段拉扯续到了年底。',
+        forecast_2027:
+          '跨年夜零点大概率会收到一条“手滑发错了”的试探消息，然后继续仰卧起坐四个月。',
+      },
+      totals: {
+        emotional_subtotal: '¥958.40',
+        delusion_tax: '脑补转正利息 +¥383.40',
+        final_verdict: '赎回那件卫衣，当场销户',
+        coupon_roast: '凭此小票下次追问“我们算什么关系”可兑换防冷场台阶一个',
+        share_dare: '挑战：不打一个字直接把这张小票甩给他，谁先回“哈哈哈”谁心虚！',
+      },
+    },
   },
   {
     id: 'cofounder-crashout',
     buttonLabel: 'Co-Founder Crashout',
-    zhButtonLabel: '创业合伙人深夜崩溃',
+    zhButtonLabel: '深夜改需求草台班子',
     emoji: '🔥',
     tagline: '4 pivots, $12 MRR, and arguing over button border-radius at 3 AM',
-    zhTagline: '转型4次、亲妈充了9块钱，凌晨3点还在吵按钮圆角并把线上搞崩',
+    zhTagline: '总营收全靠亲妈充了9块钱，凌晨3点还在改需求把服务器搞崩',
     displayNames: {
       personA: 'Liam (CEO)',
       personB: 'Dev (CTO)',
+    },
+    zhDisplayNames: {
+      personA: '点子王老李',
+      personB: '写代码小周',
     },
     localStats: {
       sourceType: 'paste',
@@ -328,17 +453,119 @@ export const PRESET_SCENARIOS: PresetScenario[] = [
         share_dare: 'DARE: Post this in #general or send to your co-founder before touching prod tonight.',
       },
     },
+    zhCachedReceipt: {
+      store_header: {
+        branch_name: '五彩斑斓的黑数码城 #502',
+        vibe_diagnosis: '月入九块钱 · 吵出上市集团分家气势',
+        danger_level: 'CRITICAL',
+      },
+      participants_detected: {
+        person_a_label: 'PERSON_A',
+        person_b_label: 'PERSON_B',
+      },
+      archetype: {
+        archetype_title: '凌晨两点刷风口点子王 × 含泪删库重写工具人',
+        attachment_pairing: 'PERSON_A (每天想做一个新APP) × PERSON_B (半夜爬起来修502报错)',
+        compatibility_note: '99% 相爱相杀孽缘 · 亲妈赞助 ¥9.00 总流水',
+        unspoken_truth:
+          'PERSON_B 每次都威胁“再改需求我就退群”，但每次还是默默把代码敲完了；因为 PERSON_A 心里门儿清，全天下只有这个冤种搭档能把他的吹牛落地。',
+      },
+      line_items: [
+        {
+          qty: '4套',
+          item_name: '“推翻重做_打死不改版_v9”压缩包',
+          subtext_note: '距离程序员刚把旧数据库搬完仅仅过去了20分钟',
+          price: '¥499.00',
+        },
+        {
+          qty: '112条',
+          item_name: '“想要苹果那种高级极简感”嘴炮卡',
+          subtext_note: '一页草图都没画，全靠半夜发语音比划玄学审美',
+          price: '¥199.90',
+        },
+        {
+          qty: '1起',
+          item_name: '凌晨03:15手欠乱改后台炸服事故',
+          subtext_note: '亲手把网站改出502白屏，还在群里装无辜问咋挂了',
+          price: '¥502.00',
+        },
+        {
+          qty: '¥9.00',
+          item_name: '亲妈微信扫码首单充值纪念锦旗',
+          subtext_note: '一分钟后被截图发朋友圈吹成“早期付费用户爆发”',
+          price: '-¥9.00',
+        },
+        {
+          qty: '36罐',
+          item_name: '“原代码别动套个AI就行”冰红牛特调',
+          subtext_note: '刷了半小时短视频突然发作的深夜技术盲目自信',
+          price: '¥350.00',
+        },
+        {
+          qty: '五五分',
+          item_name: '尚未兑现的百亿敲钟大饼卖身契',
+          subtext_note: '守着九块钱总营收的摊子，开会像在商量纳斯达克致辞',
+          price: '无价',
+        },
+      ],
+      simp_meter: {
+        chaser: 'MUTUAL_CHAOS',
+        person_a_score: 88,
+        person_b_score: 84,
+        verdict: '一个每隔两分钟甩来一个新风口链接，一个一边叹气一边通宵填坑。',
+      },
+      flags: {
+        green_flags: [
+          '凌晨三点网站挂掉的时候，两个人真的都在电脑前秒回救火',
+          '亲妈对项目相当认可，真舍得掏真金白银付那 9 块钱',
+        ],
+        red_flags: [
+          '不懂代码的人手里居然还捏着正式服的环境变量密码',
+          '这季度换赛道的次数比真实注册用户的总人数还多',
+        ],
+      },
+      subtext_translator: [
+        {
+          speaker: 'PERSON_A',
+          what_they_said: '在吗？我刚突然有个小想法，把首页改得更苹果风一点',
+          what_they_meant: '我刚躺床上刷了40分钟别人融资的帖子，现在焦虑得睡不着。',
+        },
+        {
+          speaker: 'PERSON_B',
+          what_they_said: '大哥我20分钟前才刚把整个数据库迁完',
+          what_they_meant: '你今晚敢再提一句改需求，我现在就把你踢出代码仓库。',
+        },
+      ],
+      iconic_lore: {
+        era_title: '《靠亲妈九块钱撑起的商业帝国》',
+        lore_summary:
+          '一边是永不停歇的深夜新点子制造机，一边是雷打不动的服务器守夜人。虽然线上每周都要崩一回，但把这俩人扔回正经大厂坐班肯定两天就憋疯。',
+        forecast_2027:
+          '要么靠一个周末乱改出来的Demo真拿到了投资，要么明年还在为99块域名续费猜拳。',
+      },
+      totals: {
+        emotional_subtotal: '¥1,541.90',
+        delusion_tax: '脑补上市估值溢价 ¥10,000,000',
+        final_verdict: '立刻没收点子王后台密码',
+        coupon_roast: '凭此小票可兑换“周末48小时禁止提新想法”封嘴贴一张',
+        share_dare: '挑战：今晚改代码前先把这张小票甩进群里，看谁先撤回消息！',
+      },
+    },
   },
   {
     id: 'bro-group-chat',
     buttonLabel: 'Bro Group Chat',
-    zhButtonLabel: '游戏死党开黑群',
+    zhButtonLabel: '瓦搭子与开黑固玩',
     emoji: '🎮',
     tagline: '"Hopping on in 5" (sent 2 hours ago) and zero serious life updates',
-    zhTagline: '嘴上说“5分钟上号”结果睡了2小时，排位连跪绝不下线的好兄弟',
+    zhTagline: '平时三天不聊一句废话，一发“瓦？/ 火影？”三秒内必回“1”',
     displayNames: {
       personA: 'Tyler',
       personB: 'Jay',
+    },
+    zhDisplayNames: {
+      personA: '瓦搭子阿哲',
+      personB: '发枪怨种杰哥',
     },
     localStats: {
       sourceType: 'paste',
@@ -460,6 +687,104 @@ export const PRESET_SCENARIOS: PresetScenario[] = [
         share_dare: 'DARE: Drop this in Discord VC text channel next time someone says "hopping on in 5".',
       },
     },
+    zhCachedReceipt: {
+      store_header: {
+        branch_name: '莲花古城坐牢网咖 #2407',
+        vibe_diagnosis: '十一点说最后一把 · 凌晨四点还在掉分',
+        danger_level: 'ELEVATED',
+      },
+      participants_detected: {
+        person_a_label: 'PERSON_A',
+        person_b_label: 'PERSON_B',
+      },
+      archetype: {
+        archetype_title: '秒锁决斗位莽夫 × 沙发睡死鸽王兼发枪工具人',
+        attachment_pairing: 'PERSON_A (到点准时发单字暗号) × PERSON_B (嘴上5分钟实则两小时)',
+        compatibility_note: '100% 过命开黑交情 · 今晚净亏 -140 RR',
+        unspoken_truth:
+          '每次连跪完嘴上发誓“再跟你双排我是狗”，但只要微信弹出一句“瓦？”和“1”，开电脑的速度比谁都快。掉的分是假的，深夜麦里一起怪服务器丢包的快乐是真的。',
+      },
+      line_items: [
+        {
+          qty: '184次',
+          item_name: '单字“瓦？”配数字“1”号特饮',
+          subtext_note: '全年聊天记录像摩斯密码，多打一个标点符号都算输',
+          price: '¥1.00',
+        },
+        {
+          qty: '83张',
+          item_name: '“拿个外卖5分钟上号”鸽王赠券',
+          subtext_note: '国际标准换算：好兄弟嘴里的5分钟 = 沙发睡死1小时42分',
+          price: '¥59.90',
+        },
+        {
+          qty: '47把',
+          item_name: '“赢一把就去睡”凌晨四点通宵套餐',
+          subtext_note: '绝不带着一页红战绩上床，成功护送彼此看到窗外太阳',
+          price: '¥240.00',
+        },
+        {
+          qty: '16把',
+          item_name: 'ECO局强起狂徒慈善赞助盲盒',
+          subtext_note: '“哥发把枪这把必C”，然后开局3秒在对面脸上掉枪',
+          price: '¥2,900.00',
+        },
+        {
+          qty: '6个字',
+          item_name: '找到新工作Offer游戏补丁式通报',
+          subtext_note: '人生大事只占半秒：“哦对周一入职，快封烟他们进B了”',
+          price: '¥0.00',
+        },
+        {
+          qty: '终身',
+          item_name: '残局马枪绝不压力免死金牌',
+          subtext_note: '四个人看着你人体描边，只有他在麦里硬夸“好枪不亏”',
+          price: '无价',
+        },
+      ],
+      simp_meter: {
+        chaser: 'MUTUAL_CHAOS',
+        person_a_score: 95,
+        person_b_score: 94,
+        verdict: '双向奔赴的掉分永动机：平时装死不聊闲天，一喊上号随叫随到绝不含糊。',
+      },
+      flags: {
+        green_flags: [
+          '自己经济崩了拿把小手枪，只要你开口还是给你买满配步枪',
+          '在沙发睡着鸽了快两小时，上线一句“我的”就一秒翻篇绝不记仇',
+        ],
+        red_flags: [
+          '对“五分钟上号”和“最后一把”两个词存在严重时间认知障碍',
+          '认识好几年了，至今不知道他新公司叫啥、具体哪天过生日',
+        ],
+      },
+      subtext_translator: [
+        {
+          speaker: 'PERSON_B',
+          what_they_said: '等我5分钟，去拿个吃的马上来',
+          what_they_meant: '我现在还横躺在床上刷短视频，连袜子都没穿。',
+        },
+        {
+          speaker: 'PERSON_A',
+          what_they_said: '最后一把，这把再输真去睡了',
+          what_they_meant: '今晚不赢一把回来谁也别想关电脑，凌晨四点见。',
+        },
+      ],
+      iconic_lore: {
+        era_title: '《不能带着败绩入睡的凌晨四点》',
+        lore_summary:
+          '升职跳槽的人生大事只配占六个字，怎么守B点能聊六千条。虽然不知道对方今天晚饭吃了啥，但在游戏里永远敢把后背交给对方。',
+        forecast_2027:
+          '以后哪天其中一个人结婚领证了，大概率也是在等游戏加载读条时随口提一嘴。',
+      },
+      totals: {
+        emotional_subtotal: '¥3,200.90',
+        delusion_tax: '红温连跪折损 -140 RR',
+        final_verdict: '生死与共最佳掉分固玩',
+        coupon_roast: '凭此小票下次ECO局可强行白嫖对方皮肤狂徒一把（不包活过8秒）',
+        share_dare: '挑战：不说话直接把这张小票甩给你的游戏搭子，看他几秒回你一个“1”！',
+      },
+    },
   },
   {
     id: 'work-bestie-tea',
@@ -471,6 +796,10 @@ export const PRESET_SCENARIOS: PresetScenario[] = [
     displayNames: {
       personA: 'Maya',
       personB: 'Sora',
+    },
+    zhDisplayNames: {
+      personA: '圆圆',
+      personB: '可可',
     },
     localStats: {
       sourceType: 'paste',
@@ -589,6 +918,104 @@ export const PRESET_SCENARIOS: PresetScenario[] = [
         share_dare: 'DARE: Send this to your work bestie on personal DMs right before your next standup.',
       },
     },
+    zhCachedReceipt: {
+      store_header: {
+        branch_name: '四楼茶水间地下情报局 #0404',
+        vibe_diagnosis: '大会镜头前微笑点头 · 私聊框里火力全开',
+        danger_level: 'CRITICAL',
+      },
+      participants_detected: {
+        person_a_label: 'PERSON_A',
+        person_b_label: 'PERSON_B',
+      },
+      archetype: {
+        archetype_title: '会议实时弹幕嘴替 × 全公司一线吃瓜雷达',
+        attachment_pairing: 'PERSON_A (一边憋笑一边秒静音) × PERSON_B (手速120播报大瓜)',
+        compatibility_note: '99.8% 同步翻白眼 · 0.2秒表情管理极限',
+        unspoken_truth:
+          '原本只是为了挣份窝囊费来上个班，结果意外捡到了每天9点到6点唯一能保住你精神正常的救命搭子；这班还没辞，一半为了房租，一半为了跟她买瑞幸吐槽。',
+      },
+      line_items: [
+        {
+          qty: '310次',
+          item_name: '开摄像头憋笑面部防崩套餐',
+          subtext_note: '领导在台上画大饼，低头瞄一眼她发的微信差点当场破功',
+          price: '¥88.00',
+        },
+        {
+          qty: '0.5秒',
+          item_name: '听到职场黑话同步震动感应器',
+          subtext_note: '只要有人说出“抓手赋能闭环”，你俩小窗必定同时亮起',
+          price: '¥129.90',
+        },
+        {
+          qty: '64张',
+          item_name: '“下楼买瑞幸我有惊天大瓜”召集令',
+          subtext_note: '最高级别红色暗号，人还没站起来鞋带已经系好了',
+          price: '¥256.00',
+        },
+        {
+          qty: '100%',
+          item_name: '切回手机5G流量私聊反侦察卡',
+          subtext_note: '真话绝不发公司软件、绝不连公司Wi-Fi，严谨堪比谍战片',
+          price: '¥0.00',
+        },
+        {
+          qty: '1份',
+          item_name: '“你敢离职必须带我走”生死状',
+          subtext_note: '约好谁也别把谁单独留在这家公司受苦，要走同一天走',
+          price: '¥499.90',
+        },
+        {
+          qty: '无限杯',
+          item_name: '工作日防疯冰美式续命吊瓶',
+          subtext_note: '比公司搞的所有破冰团建和下午茶都管用一万倍',
+          price: '无价',
+        },
+      ],
+      simp_meter: {
+        chaser: 'MUTUAL_CHAOS',
+        person_a_score: 97,
+        person_b_score: 96,
+        verdict: '上班时间双向秒回，全公司响应速度最快的专线就是你俩的私聊小窗。',
+      },
+      flags: {
+        green_flags: [
+          '大群里发汇报永远第一个给你捧场接话防冷场',
+          '保密意识极强，吐槽八百回也没留过一次投屏事故',
+        ],
+        red_flags: [
+          '但凡哪天共享屏幕忘了关微信弹窗，俩人当天就得一起打包走人',
+          '只要下午两点收到一句“等下跟你说个事”，一下午基本无心干活',
+        ],
+      },
+      subtext_translator: [
+        {
+          speaker: 'PERSON_B',
+          what_they_said: '4分钟后电梯口见买咖啡吗？我有新瓜',
+          what_they_meant: '快把手头PPT停一下，刚爆出了一个够聊45分钟的离谱大戏！',
+        },
+        {
+          speaker: 'PERSON_A',
+          what_they_said: '求你别发了，我摄像头开着呢嘴角压不住了',
+          what_they_meant: '千万别停继续骂，这个破会本来发两行字就能解决的！',
+        },
+      ],
+      iconic_lore: {
+        era_title: '《大群安静如鸡，小窗敲出火星》',
+        lore_summary:
+          '工作群里是两个只会回“收到、好的”的得体打工人，私聊框里是两台火力全开的实时吐槽机。只要其中一个人请假一天，另一个人上班就像度日如年。',
+        forecast_2027:
+          '就算以后跳槽去了完全不同的两家公司，每周三下午三点还是会准时连线互骂新老板。',
+      },
+      totals: {
+        emotional_subtotal: '¥973.80',
+        delusion_tax: '冰美式精神工伤补贴 -¥450.00',
+        final_verdict: '国家一级上班救命搭子',
+        coupon_roast: '凭此小票下次无聊大会可借口“网络卡了”关摄像头摸鱼十分钟',
+        share_dare: '挑战：趁下个会开始前，切手机流量把这张单子偷偷发给你的摸鱼搭子！',
+      },
+    },
   },
   {
     id: 'married-energy',
@@ -600,6 +1027,10 @@ export const PRESET_SCENARIOS: PresetScenario[] = [
     displayNames: {
       personA: 'Sam',
       personB: 'Jules',
+    },
+    zhDisplayNames: {
+      personA: '阿满',
+      personB: '小橘',
     },
     localStats: {
       sourceType: 'paste',
@@ -719,6 +1150,104 @@ export const PRESET_SCENARIOS: PresetScenario[] = [
         final_verdict: 'DISGUSTINGLY WHOLESOME · KEEP',
         coupon_roast: 'REDEEM FOR 1 INSTANT VETO-FREE DINNER PICK TONIGHT',
         share_dare: 'DARE: Text this receipt across the couch and claim your sweet little treat.',
+      },
+    },
+    zhCachedReceipt: {
+      store_header: {
+        branch_name: '世纪难题晚饭吃啥研究所 #1008',
+        vibe_diagnosis: '同坐一张沙发隔空发视频 · 每天纠结吃什么',
+        danger_level: 'LOW',
+      },
+      participants_detected: {
+        person_a_label: 'PERSON_A',
+        person_b_label: 'PERSON_B',
+      },
+      archetype: {
+        archetype_title: '下班顺路投喂饲养员 × 沙发一米外刷视频DJ',
+        attachment_pairing: 'PERSON_A (路过超市必问吃啥) × PERSON_B (伸腿能踢到也要发微信)',
+        compatibility_note: '98% 零防备松弛感 · 45分钟点外卖拉锯战',
+        unspoken_truth:
+          '外人翻你们聊天记录，一半是取快递买酱油，一半是搞笑小猫视频和表情包。但这恰恰是最顶级的浪漫——不用试探不用装，知道下班永远有人顺手给你带口甜的。',
+      },
+      line_items: [
+        {
+          qty: '192盒',
+          item_name: '“随便吃啥→不吃这个”套娃盲盒',
+          subtext_note: '嘴上说着啥都行，然后一秒否决掉对方提的前三个菜名',
+          price: '¥64.50',
+        },
+        {
+          qty: '14条',
+          item_name: '同坐一张沙发隔空发抖音懒人包',
+          subtext_note: '明明坐得伸腿就能踢到，宁可狂甩链接也懒得转头看一眼',
+          price: '¥19.90',
+        },
+        {
+          qty: '87袋',
+          item_name: '下楼买酱油顺带小蛋糕投喂礼',
+          subtext_note: '每次说“就买一小口解馋”，回来手里拎满两袋子零食',
+          price: '¥696.00',
+        },
+        {
+          qty: '99%',
+          item_name: '白毛猫猫头表情包万能糊弄特饮',
+          subtext_note: '一到谁去洗碗拿外卖的环节，就开始连发三张猫猫打滚',
+          price: '¥9.90',
+        },
+        {
+          qty: '310天',
+          item_name: '“到家了吗”全勤零内耗打卡本',
+          subtext_note: '一万多条日常废话里，藏着不用动脑子猜忌的满级踏实',
+          price: '-¥200.00',
+        },
+        {
+          qty: '永久',
+          item_name: '提前三十年退休养老院体验卡',
+          subtext_note: '二十多岁的年纪，已经过上了老头老太拌嘴买菜的舒坦日子',
+          price: '无价',
+        },
+      ],
+      simp_meter: {
+        chaser: 'MUTUAL_CHAOS',
+        person_a_score: 92,
+        person_b_score: 93,
+        verdict: '一个负责下班顺路买好吃的，一个负责隔着一米催对方快给第二条小猫视频点赞。',
+      },
+      flags: {
+        green_flags: [
+          '每次进便利店前必发一句“想吃点啥”，含金量胜过一切甜言蜜语',
+          '在彼此面前完全不用端着，怎么舒服怎么来的松弛感',
+        ],
+        red_flags: [
+          '每天商量晚饭吃什么的时间，比真正吃饭的时间还要长',
+          '“顺便买个小甜点”的账单加起来已经够盘下半家蛋糕店了',
+        ],
+      },
+      subtext_translator: [
+        {
+          speaker: 'PERSON_B',
+          what_they_said: '今晚吃啥我都行，看你想吃什么呀',
+          what_they_meant: '给你三次机会，精准猜中我现在肚子里偷偷馋的那家店。',
+        },
+        {
+          speaker: 'PERSON_A',
+          what_they_said: '刚路过超市门口，家里缺啥要带的吗',
+          what_they_meant: '其实我已经站在冰柜前面，把你最爱吃的那个拿在手里了。',
+        },
+      ],
+      iconic_lore: {
+        era_title: '《相距一米二的搞笑视频专线》',
+        lore_summary:
+          '聊天框一半当家庭采购备忘录，一半当搞笑视频收藏夹。把所有累人的欲擒故纵全扔掉以后，剩下的全是热腾腾的零食和烟火气。',
+        forecast_2027:
+          '2027年傍晚五点半依然在纠结吃啥，只不过沙发中间多了一只拿食物起名的小肥猫。',
+      },
+      totals: {
+        emotional_subtotal: '¥590.30',
+        delusion_tax: '零内耗健康豁免 ¥0.00',
+        final_verdict: '顶级饭搭子兼终身饲养员',
+        coupon_roast: '凭此小票今晚点外卖拥有一票决定权（对方不准说“不太想吃这个”）',
+        share_dare: '挑战：不用抬头，现在就隔着沙发把这张小票甩到对方手机上讨零食！',
       },
     },
   },
