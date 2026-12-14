@@ -16,6 +16,7 @@ import { anonymizeAndSample } from './lib/sampler';
 import { buildLocalFallbackReceipt, computeLocalStats } from './lib/stats';
 import type {
   LocalStats,
+  PrivacyMode,
   ReceiptAnalysis,
   ReceiptLanguage,
   RoastLens,
@@ -41,6 +42,7 @@ export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'screenshots' | 'text'>('screenshots');
   const [selectedLens, setSelectedLens] = useState<RoastLens>('classic');
   const [language, setLanguage] = useState<ReceiptLanguage>('en');
+  const [privacyMode, setPrivacyMode] = useState<PrivacyMode>('public_safe');
   const [sfxEnabled, setSfxEnabled] = useState<boolean>(() => {
     try {
       const saved = window.localStorage.getItem('dm-receipt-sfx');
@@ -57,11 +59,18 @@ export const App: React.FC = () => {
   >(defaultPreset.displayNames);
 
   const [savedCustom, setSavedCustom] = useState<SavedCustomReceiptState | null>(null);
+  const [lastAttemptPayload, setLastAttemptPayload] = useState<GeneratePayload | null>(null);
+  const [blockingError, setBlockingError] = useState<{ code?: string; message: string } | null>(
+    null,
+  );
+  const [printCount, setPrintCount] = useState<number>(0);
+  const [printedAtTime, setPrintedAtTime] = useState<string | null>(null);
   const [pendingUploadSummary, setPendingUploadSummary] = useState<string>('');
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [apiError, setApiError] = useState<ApiErrorState | null>(null);
 
   const receiptPaneRef = useRef<HTMLDivElement>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   const toggleSfx = () => {
     const next = !sfxEnabled;
@@ -85,6 +94,7 @@ export const App: React.FC = () => {
     setLocalStats(preset.localStats);
     setDisplayNames(preset.displayNames);
     setApiError(null);
+    setBlockingError(null);
   };
 
   const handleRestoreCustomReceipt = () => {
@@ -94,6 +104,13 @@ export const App: React.FC = () => {
     setLocalStats(savedCustom.localStats);
     setDisplayNames(savedCustom.displayNames);
     setApiError(null);
+    setBlockingError(null);
+  };
+
+  const handleCancelGeneration = () => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort('USER_CANCELLED');
+    }
   };
 
   const scrollToReceiptOnMobile = () => {
@@ -106,8 +123,18 @@ export const App: React.FC = () => {
     payload: GeneratePayload,
     options?: { preservePresetId?: string | null },
   ) => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    // Hard client-side 29s ceiling so the browser never hangs indefinitely
+    const clientTimeoutId = window.setTimeout(() => controller.abort('CLIENT_TIMEOUT'), 29_000);
+
+    setLastAttemptPayload(payload);
     setIsLoading(true);
     setApiError(null);
+    setBlockingError(null);
     playThermalPrintStart(sfxEnabled);
     scrollToReceiptOnMobile();
 
@@ -126,15 +153,16 @@ export const App: React.FC = () => {
           : { messages: parseRawPaste(payload.rawText), sourceType: 'paste' as const };
 
         if (parsedResult.messages.length === 0) {
+          const emptyMsg =
+            payload.language === 'zh'
+              ? '没有检测到有效的聊天内容，请至少粘贴 2 行对话！'
+              : 'Could not detect any chat messages in your input. Paste at least 2 lines or try a preset demo!';
           setApiError({
             code: 'EMPTY_CHAT',
-            message:
-              payload.language === 'zh'
-                ? '没有检测到有效的聊天内容，请至少粘贴 2 行对话！'
-                : 'Could not detect any chat messages in your input. Paste at least 2 lines or try a preset demo!',
+            message: emptyMsg,
             hasLocalFallback: false,
           });
-          setIsLoading(false);
+          setBlockingError({ code: 'EMPTY_CHAT', message: emptyMsg });
           return;
         }
 
@@ -151,6 +179,7 @@ export const App: React.FC = () => {
           mode: 'text',
           lens: payload.lens,
           language: payload.language,
+          privacyMode: payload.privacyMode,
           localStats: stats,
           sampledTranscript,
         };
@@ -159,12 +188,14 @@ export const App: React.FC = () => {
           mode: 'screenshots',
           lens: payload.lens,
           language: payload.language,
+          privacyMode: payload.privacyMode,
           images: payload.screenshots.map((s) => s.dataUrl),
         };
       }
 
       const res = await fetch('/api/analyze', {
         method: 'POST',
+        signal: controller.signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(requestBody),
       });
@@ -175,7 +206,9 @@ export const App: React.FC = () => {
         const errCode = data?.error_code || `HTTP_${res.status}`;
         const errMsg =
           data?.message ||
-          'Cashier register hit a temporary snag. Try a preset demo or check your local receipt below!';
+          (payload.language === 'zh'
+            ? 'AI 收银机连接超时或繁忙，本次新小票未生成，请点击「立即重试」！'
+            : 'Cashier register hit a temporary snag. Click Retry or try a preset demo!');
 
         if (computedStats) {
           const fallbackReceipt = buildLocalFallbackReceipt(computedStats, payload.lens);
@@ -183,6 +216,8 @@ export const App: React.FC = () => {
           setReceipt(fallbackReceipt);
           setLocalStats(computedStats);
           setDisplayNames(computedNames);
+          setPrintCount((c) => c + 1);
+          setPrintedAtTime(new Date().toTimeString().slice(0, 8));
           playTearAndStamp(sfxEnabled);
 
           if (!targetPresetId) {
@@ -200,11 +235,13 @@ export const App: React.FC = () => {
             hasLocalFallback: true,
           });
         } else {
+          // Screenshot mode has no local text transcript fallback -> MUST show unmistakable blocking modal on receipt!
           setApiError({
             code: errCode,
             message: errMsg,
             hasLocalFallback: false,
           });
+          setBlockingError({ code: errCode, message: errMsg });
         }
         return;
       }
@@ -212,13 +249,18 @@ export const App: React.FC = () => {
       const normalized = normalizeReceiptAnalysis(
         data.receipt ?? data,
         computedStats ?? undefined,
+        payload.language,
       );
       normalized.cashier_lens = payload.lens;
+      normalized.privacy_mode = payload.privacyMode;
 
       setActivePresetId(targetPresetId);
       setReceipt(normalized);
       setLocalStats(computedStats);
       setDisplayNames(computedNames);
+      setPrintCount((c) => c + 1);
+      setPrintedAtTime(new Date().toTimeString().slice(0, 8));
+      setBlockingError(null);
       playTearAndStamp(sfxEnabled);
 
       if (!targetPresetId) {
@@ -230,42 +272,81 @@ export const App: React.FC = () => {
         });
       }
     } catch (err) {
-      if (computedStats) {
+      const abortReason = controller.signal.aborted ? controller.signal.reason : null;
+      const isUserCancel = abortReason === 'USER_CANCELLED';
+      const isClientTimeout =
+        abortReason === 'CLIENT_TIMEOUT' || (err instanceof Error && err.name === 'AbortError');
+
+      const code = isUserCancel
+        ? 'CANCELLED'
+        : isClientTimeout
+          ? 'REQUEST_TIMEOUT'
+          : 'NETWORK_ERROR';
+
+      const msg = isUserCancel
+        ? payload.language === 'zh'
+          ? '你已手动取消本次打印等待。随时可点「立即重试」重新生成！'
+          : 'Generation cancelled. Click Retry anytime to print again!'
+        : isClientTimeout
+          ? payload.language === 'zh'
+            ? '等待超过 29 秒已自动熔断（多图上传网络波动或免费节点拥堵）！本次未覆盖旧小票，请点击「立即重试」。'
+            : 'Timed out after 29s due to network congestion. Click Retry!'
+          : err instanceof Error
+            ? err.message
+            : 'Could not reach the receipt printer.';
+
+      if (computedStats && !isUserCancel) {
         const fallbackReceipt = buildLocalFallbackReceipt(computedStats, payload.lens);
         setActivePresetId(targetPresetId);
         setReceipt(fallbackReceipt);
         setLocalStats(computedStats);
         setDisplayNames(computedNames);
+        setPrintCount((c) => c + 1);
+        setPrintedAtTime(new Date().toTimeString().slice(0, 8));
         playTearAndStamp(sfxEnabled);
         setApiError({
-          code: 'NETWORK_FALLBACK',
-          message:
-            err instanceof Error
-              ? `${err.message} — Rendered your browser-computed stats receipt instead!`
-              : 'Live AI endpoint unreachable — rendered your local stats receipt instead!',
+          code,
+          message: msg,
           hasLocalFallback: true,
         });
       } else {
         setApiError({
-          code: 'CLIENT_ERROR',
-          message:
-            err instanceof Error
-              ? err.message
-              : 'Could not reach the receipt printer. Try a preset demo above!',
+          code,
+          message: msg,
           hasLocalFallback: false,
         });
+        setBlockingError({ code, message: msg });
       }
     } finally {
-      setIsLoading(false);
+      window.clearTimeout(clientTimeoutId);
+      if (abortControllerRef.current === controller) {
+        setIsLoading(false);
+      }
     }
   };
 
   // Re-print either the user's last uploaded chat OR the active preset in the newly selected Cashier Style!
+  const handlePrivacyModeSwitch = (nextMode: PrivacyMode) => {
+    setPrivacyMode(nextMode);
+    // If user already printed their own chat receipt, immediately re-print in the newly chosen privacy mode!
+    if (activePresetId === null && savedCustom && !isLoading && nextMode !== (receipt.privacy_mode || 'public_safe')) {
+      runReceiptGeneration(
+        {
+          ...savedCustom.lastPayload,
+          lens: selectedLens,
+          language,
+          privacyMode: nextMode,
+        },
+        { preservePresetId: null },
+      );
+    }
+  };
   const currentReceiptLens = receipt.cashier_lens || 'classic';
+  const currentPrivacyMode = receipt.privacy_mode || 'public_safe';
   const canReprintCustom =
     activePresetId === null &&
     savedCustom !== null &&
-    selectedLens !== currentReceiptLens;
+    (selectedLens !== currentReceiptLens || privacyMode !== currentPrivacyMode);
   const activePresetObj = PRESET_SCENARIOS.find((p) => p.id === activePresetId) || null;
   const canReprintActivePreset =
     activePresetObj !== null &&
@@ -279,6 +360,7 @@ export const App: React.FC = () => {
           ...savedCustom.lastPayload,
           lens: selectedLens,
           language,
+          privacyMode,
         },
         { preservePresetId: null },
       );
@@ -298,6 +380,7 @@ export const App: React.FC = () => {
           uploadedFile: null,
           lens: selectedLens,
           language,
+          privacyMode,
         },
         { preservePresetId: activePresetObj.id },
       );
@@ -427,6 +510,8 @@ export const App: React.FC = () => {
                 playRegisterClick(sfxEnabled);
                 setLanguage(lang);
               }}
+              privacyMode={privacyMode}
+              onPrivacyModeChange={handlePrivacyModeSwitch}
               sfxEnabled={sfxEnabled}
               isLoading={isLoading}
               isShowingPreset={activePresetId !== null}
@@ -438,14 +523,45 @@ export const App: React.FC = () => {
           </div>
 
           <div ref={receiptPaneRef} className="flex flex-col items-center lg:col-span-6">
+            {apiError && (
+              <div className="mb-4 w-full max-w-[435px] lg:hidden">
+                <ErrorBanner
+                  errorCode={apiError.code}
+                  message={apiError.message}
+                  hasLocalFallback={apiError.hasLocalFallback}
+                  onSelectPreset={handleSelectPreset}
+                  onDismiss={() => setApiError(null)}
+                />
+              </div>
+            )}
             <ThermalReceipt
               receipt={receipt}
               localStats={localStats}
               explicitDisplayNames={displayNames}
               activeLens={selectedLens}
+              activePrivacyMode={privacyMode}
               language={language}
               sfxEnabled={sfxEnabled}
               isLoading={isLoading}
+              onCancelLoading={handleCancelGeneration}
+              blockingError={blockingError}
+              onRetryFailed={
+                lastAttemptPayload
+                  ? () =>
+                      runReceiptGeneration(
+                        {
+                          ...lastAttemptPayload,
+                          lens: selectedLens,
+                          language,
+                          privacyMode,
+                        },
+                        { preservePresetId: activePresetId },
+                      )
+                  : undefined
+              }
+              onDismissBlockingError={() => setBlockingError(null)}
+              printCount={printCount}
+              printedAtTime={printedAtTime}
               isPresetSample={activePresetId !== null}
               pendingUploadSummary={pendingUploadSummary}
               canReprintWithNewLens={canReprintCustom || canReprintActivePreset}
