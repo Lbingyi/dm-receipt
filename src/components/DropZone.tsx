@@ -221,11 +221,10 @@ export const DropZone: React.FC<DropZoneProps> = ({
     setUploadedFile(null);
     if (isZh) {
       setRawText(
-        `[12/12/26, 21:42] 我: 给我冻够呛，我已经拿电脑充电器当暖手宝了\n` +
-          `[12/12/26, 21:51] 这花: 我说实话 有没有便宜的夸克网盘的会员 下点盗版单机玩玩\n` +
-          `[12/12/26, 21:52] 我: 怎么不买那个百度会员不应该资源多点吗\n` +
-          `[12/12/26, 21:52] 这花: 百度就是狗屎 那个什么88还有没有\n` +
-          `[12/12/26, 21:53] 我: 哦还有 我去买一个`,
+        `[12/12/26, 23:42] 阿杰: 上号打瓦吗？最后一把输了就睡\n` +
+          `[12/12/26, 23:43] 小林: 你上次说最后一把结果打到了凌晨三点半\n` +
+          `[12/12/26, 23:44] 阿杰: 这次真就一把！刚掉段了不能带着连败睡觉啊\n` +
+          `[12/12/26, 23:45] 小林: ……服了，等我两分钟开电脑`,
       );
     } else {
       setRawText(
@@ -425,7 +424,7 @@ export const DropZone: React.FC<DropZoneProps> = ({
             onChange={(e) => setRawText(e.target.value)}
             placeholder={
               isZh
-                ? `把聊天文字粘贴到这里...\n阿花: 晚点打吧 我好兄弟离婚了我陪他打会瓦\n我: ok`
+                ? `把聊天文字粘贴到这里...\n阿杰: 今晚还上号吗？刚才连跪三把了\n我: 1`
                 : `Paste any chat lines here...\n[12/10/26, 1:42 AM] Alex: u up?\n[12/10/26, 1:43 AM] Sam: literally asleep until u texted`
             }
             className="w-full rounded-xl border border-zinc-800 bg-zinc-950/80 p-3 font-mono text-xs leading-relaxed text-zinc-100 placeholder:text-zinc-600 focus:border-amber-300/70 focus:outline-none"
@@ -528,28 +527,13 @@ export const DropZone: React.FC<DropZoneProps> = ({
         <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 px-3.5 py-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 font-mono text-xs text-zinc-300">
-              <ShieldAlert className="h-3.5 w-3.5 text-emerald-400" />
+              <ShieldAlert className="h-3.5 w-3.5 text-amber-300" />
               <span className="font-semibold">
                 {isZh ? '事件与原话脱敏力度' : 'Event & Quote Privacy Level'}
               </span>
             </div>
 
             <div className="inline-flex rounded-lg border border-zinc-800 bg-zinc-900 p-0.5 font-mono text-xs">
-              <button
-                type="button"
-                data-testid="privacy-mode-safe"
-                onClick={() => {
-                  playRegisterClick(sfxEnabled);
-                  onPrivacyModeChange('public_safe');
-                }}
-                className={`rounded-md px-2.5 py-1 font-semibold transition-colors ${
-                  privacyMode === 'public_safe'
-                    ? 'bg-emerald-400 text-zinc-950'
-                    : 'text-zinc-400 hover:text-zinc-200'
-                }`}
-              >
-                {isZh ? '🛡️ 外发防社死 (事件脱敏)' : '🛡️ Share-Safe (Abstracted)'}
-              </button>
               <button
                 type="button"
                 data-testid="privacy-mode-raw"
@@ -565,17 +549,32 @@ export const DropZone: React.FC<DropZoneProps> = ({
               >
                 {isZh ? '🔓 损友私聊 (保留原梗)' : '🔓 Inside-Joke (Specific)'}
               </button>
+              <button
+                type="button"
+                data-testid="privacy-mode-safe"
+                onClick={() => {
+                  playRegisterClick(sfxEnabled);
+                  onPrivacyModeChange('public_safe');
+                }}
+                className={`rounded-md px-2.5 py-1 font-semibold transition-colors ${
+                  privacyMode === 'public_safe'
+                    ? 'bg-emerald-400 text-zinc-950'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                {isZh ? '🛡️ 外发防社死 (事件脱敏)' : '🛡️ Share-Safe (Abstracted)'}
+              </button>
             </div>
           </div>
 
           <p className="mt-1.5 text-[11px] leading-snug text-zinc-400">
-            {privacyMode === 'public_safe'
+            {privacyMode === 'inside_joke'
               ? isZh
-                ? '已开启防社死保护：所有手机号/账号强制打码，具体私事与原话将自动转化为“仅当事人秒懂、外人看不透”的幽默代号，发朋友圈无压力。'
-                : 'Share-Safe active: Phone numbers & IDs are auto-masked, and specific private events/quotes are abstracted into coded retail metaphors safe for public timelines.'
-              : isZh
                 ? '私聊原梗模式：保留具体搞笑原话与细节（注：手机号、微信号、密码等硬隐私依然 100% 自动打码拦截）。'
-                : 'Inside-Joke mode: Keeps specific funny chat quotes for sharing privately with your friend (phone numbers & IDs are still 100% auto-masked).'}
+                : 'Inside-Joke mode: Keeps specific funny chat quotes for sharing privately with your friend (phone numbers & IDs are still 100% auto-masked).'
+              : isZh
+                ? '已开启防社死保护：所有手机号/账号强制打码，具体私事与原话将自动转化为“仅当事人秒懂、外人看不透”的幽默代号，发朋友圈无压力。'
+                : 'Share-Safe active: Phone numbers & IDs are auto-masked, and specific private events/quotes are abstracted into coded retail metaphors safe for public timelines.'}
           </p>
         </div>
       </div>
@@ -592,7 +591,7 @@ export const DropZone: React.FC<DropZoneProps> = ({
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
           {ROAST_LENSES.map((lens) => {
             const active = selectedLens === lens.id;
             return (

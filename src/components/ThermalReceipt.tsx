@@ -38,6 +38,7 @@ interface ThermalReceiptProps {
   explicitDisplayNames?: { personA: string; personB: string };
   activeLens: RoastLens;
   activePrivacyMode?: PrivacyMode;
+  initialArtTheme?: ReceiptArtTheme;
   language: ReceiptLanguage;
   sfxEnabled: boolean;
   isLoading?: boolean;
@@ -251,7 +252,8 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
   localStats,
   explicitDisplayNames,
   activeLens,
-  activePrivacyMode = 'public_safe',
+  activePrivacyMode = 'inside_joke',
+  initialArtTheme = 'classic',
   language,
   sfxEnabled,
   isLoading = false,
@@ -282,7 +284,7 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
     }, 1000);
     return () => window.clearInterval(id);
   }, [isLoading]);
-  const [artTheme, setArtTheme] = useState<ReceiptArtTheme>('classic');
+  const [artTheme, setArtTheme] = useState<ReceiptArtTheme>(initialArtTheme);
   const [redStamp, setRedStamp] = useState<boolean>(true);
   const [redactNames, setRedactNames] = useState<boolean>(false);
   const [hideEventDetails, setHideEventDetails] = useState<boolean>(false);
@@ -308,9 +310,9 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
       resolveDisplayNames(
         receipt,
         explicitDisplayNames,
-        isZh && !isPresetSample ? 'zh' : 'en',
+        isZh ? 'zh' : 'en',
       ),
-    [receipt, explicitDisplayNames, isZh, isPresetSample],
+    [receipt, explicitDisplayNames, isZh],
   );
 
   const resolvedNames = useMemo(
@@ -349,12 +351,12 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
   }, [receipt.store_header.branch_name]);
 
   const shareHostWatermark = useMemo(() => {
-    if (typeof window === 'undefined') return 'DM-RECEIPT';
+    if (typeof window === 'undefined') return 'DM RECEIPT BY MRX · GITHUB @MRX0E';
     const host = window.location.host;
     if (!host || host.startsWith('localhost') || host.startsWith('127.0.0.1')) {
-      return 'DM-RECEIPT · MERRY SHIPMAS';
+      return 'DM RECEIPT BY MRX · GITHUB @MRX0E';
     }
-    return host.toUpperCase();
+    return `${host.toUpperCase()} · BY MRX (@MRX0E)`;
   }, []);
 
   const printDateLabel = useMemo(() => {
@@ -497,12 +499,21 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
     playRegisterClick(sfxEnabled);
     try {
       setIsDownloading(true);
-      const dataUrl = await toPng(receiptRef.current, {
+      const el = receiptRef.current;
+      const pad = 24;
+      const w = el.offsetWidth + pad * 2;
+      const h = el.offsetHeight + pad * 2;
+      const dataUrl = await toPng(el, {
         pixelRatio: 2.5,
         cacheBust: true,
         backgroundColor: themeStyles.exportBg,
+        width: w,
+        height: h,
         style: {
-          padding: '20px',
+          padding: `${pad}px`,
+          boxSizing: 'border-box',
+          width: `${w}px`,
+          height: `${h}px`,
         },
       });
       const link = document.createElement('a');
@@ -917,11 +928,15 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
                 <Receipt className="h-3 w-3" />
                 <span>
                   {artTheme === 'pixel'
-                    ? '★ 8-BIT CHAT CLEAR REPORT ★'
+                    ? isZh
+                      ? '★ 像素街机 · 聊天结算清单 ★'
+                      : '★ 8-BIT CHAT CLEAR REPORT ★'
                     : artTheme === 'fairy'
-                      ? '✦ ENCHANTED HEART APOTHECARY ✦'
-                      : isZh && !isPresetSample
-                        ? 'DM RECEIPT · 聊天关系审计单'
+                      ? isZh
+                        ? '✦ 星月魔法解忧账单铺 ✦'
+                        : '✦ ENCHANTED HEART APOTHECARY ✦'
+                      : isZh
+                        ? 'DM RECEIPT · 聊天关系小票单'
                         : 'DM RECEIPT · OFFICIAL AUDIT'}
                 </span>
               </div>
@@ -942,12 +957,19 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
                 <span
                   className={`rounded border px-2 py-0.5 font-extrabold uppercase tracking-wider ${dangerBadgeClass}`}
                 >
-                  HAZARD: {receipt.store_header.danger_level}
+                  {isZh
+                    ? `危险评级: ${{
+                        LOW: '安全舒适',
+                        ELEVATED: '轻度上头',
+                        CRITICAL: '高危红温',
+                        BIOHAZARD: '剧毒快逃',
+                      }[receipt.store_header.danger_level]}`
+                    : `HAZARD: ${receipt.store_header.danger_level}`}
                 </span>
                 <span
                   className={`rounded border px-2 py-0.5 font-semibold ${themeStyles.divider} ${themeStyles.bodyText}`}
                 >
-                  {displayedLensMeta.cashierName}
+                  {isZh ? displayedLensMeta.zhCashierName : displayedLensMeta.cashierName}
                 </span>
                 {!isPresetSample && (
                   <span
@@ -964,7 +986,7 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
                 )}
                 {receipt.is_local_fallback && (
                   <span className="rounded border border-zinc-800 bg-amber-200 px-1.5 py-0.5 font-bold text-zinc-900">
-                    LOCAL MODE
+                    {isZh ? '本地统计版' : 'LOCAL MODE'}
                   </span>
                 )}
               </div>
@@ -975,13 +997,13 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
               className={`mt-3.5 border-y py-2 font-mono text-[10.5px] leading-relaxed ${themeStyles.divider} ${themeStyles.bodyText}`}
             >
               <div className="flex justify-between gap-2">
-                <span>{isZh && !isPresetSample ? '聊天双方:' : 'CUSTOMERS:'}</span>
+                <span>{isZh ? '聊天双方:' : 'CUSTOMERS:'}</span>
                 <span className={`text-right font-bold ${themeStyles.strongText}`}>
                   {shownPersonA} &amp; {shownPersonB}
                 </span>
               </div>
               <div className="flex justify-between gap-2">
-                <span>{isZh && !isPresetSample ? '流水单号:' : 'ORDER #:'}</span>
+                <span>{isZh ? '流水单号:' : 'ORDER #:'}</span>
                 <span>
                   {receiptSerial}
                   {!isPresetSample && printCount > 0
@@ -991,17 +1013,17 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
               </div>
               {localStats?.totalMessages ? (
                 <div className="flex justify-between gap-2">
-                  <span>{isZh && !isPresetSample ? '本地统计:' : 'VERIFIED LOG:'}</span>
+                  <span>{isZh ? '聊天统计:' : 'VERIFIED LOG:'}</span>
                   <span>
-                    {localStats.totalMessages.toLocaleString()} MSGS ·{' '}
+                    {localStats.totalMessages.toLocaleString()} {isZh ? '条消息' : 'MSGS'} ·{' '}
                     {localStats.dateRangeLabel || `${localStats.activeDays || 1}D`}
                   </span>
                 </div>
               ) : (
                 <div className="flex justify-between gap-2">
-                  <span>{isZh && !isPresetSample ? '识别来源:' : 'SCAN SOURCE:'}</span>
+                  <span>{isZh ? '识别来源:' : 'SCAN SOURCE:'}</span>
                   <span>
-                    {isZh && !isPresetSample ? '多模态截图深度审计' : 'VISION MULTIMODAL AUDIT'}
+                    {isZh ? '聊天截图智能识别' : 'VISION MULTIMODAL AUDIT'}
                   </span>
                 </div>
               )}
@@ -1015,9 +1037,21 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
                 >
                   <span className="flex items-center gap-1">
                     <Sparkles className="h-3 w-3" />
-                    {isZh && !isPresetSample ? '关系人格会员卡 · ARCHETYPE' : 'RELATIONSHIP ARCHETYPE'}
+                    {isZh ? '关系人格会员卡' : 'RELATIONSHIP ARCHETYPE'}
                   </span>
-                  <span>{artTheme === 'pixel' ? 'PLAYER CLASS' : artTheme === 'fairy' ? 'SOUL TAROT' : 'CLUB CARD'}</span>
+                  <span>
+                    {isZh
+                      ? artTheme === 'pixel'
+                        ? '玩家属性'
+                        : artTheme === 'fairy'
+                          ? '灵魂塔罗'
+                          : '专属档案'
+                      : artTheme === 'pixel'
+                        ? 'PLAYER CLASS'
+                        : artTheme === 'fairy'
+                          ? 'SOUL TAROT'
+                          : 'CLUB CARD'}
+                  </span>
                 </div>
                 <p className={`mt-1 font-mono text-xs font-black leading-snug ${themeStyles.strongText}`}>
                   {fmt(receipt.archetype.archetype_title)}
@@ -1042,9 +1076,9 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
                 className={`flex justify-between border-b pb-1 font-mono text-[10px] font-extrabold uppercase tracking-wider ${themeStyles.divider} ${themeStyles.mutedText}`}
               >
                 <span>
-                  {isZh && !isPresetSample ? '数量 / 情绪消费明细' : 'QTY / ITEMIZED CHARGES'}
+                  {isZh ? '数量 / 情绪消费明细' : 'QTY / ITEMIZED CHARGES'}
                 </span>
-                <span>{isZh && !isPresetSample ? '金额' : 'AMOUNT'}</span>
+                <span>{isZh ? '金额' : 'AMOUNT'}</span>
               </div>
 
               <div className={`divide-y divide-dotted ${artTheme === 'pixel' ? 'divide-[#2A3150]' : artTheme === 'fairy' ? 'divide-[#E9D5FF]' : 'divide-zinc-300'}`}>
@@ -1071,7 +1105,7 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
                           </span>
                         </div>
                         <span className="shrink-0 font-mono text-xs font-black">
-                          {item.price}
+                          {isZh && item.price.toUpperCase() === 'PRICELESS' ? '无价' : item.price}
                         </span>
                       </div>
                       <p
@@ -1099,17 +1133,21 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
               >
                 <span>
                   {artTheme === 'pixel'
-                    ? 'PARTY EFFORT HP BAR'
-                    : isZh && !isPresetSample
+                    ? isZh
+                      ? '双人上头血条 HP'
+                      : 'PARTY EFFORT HP BAR'
+                    : isZh
                       ? '主动 / 上头指数对比'
                       : 'EFFORT & CHASER METER'}
                 </span>
                 <span>
                   {receipt.simp_meter.chaser === 'MUTUAL_CHAOS'
-                    ? isZh && !isPresetSample
+                    ? isZh
                       ? '双向奔赴 / 卧龙凤雏'
                       : 'MUTUAL CHAOS'
-                    : `CHASER: ${fmt(receipt.simp_meter.chaser)}`}
+                    : isZh
+                      ? `更上头: ${fmt(receipt.simp_meter.chaser)}`
+                      : `CHASER: ${fmt(receipt.simp_meter.chaser)}`}
                 </span>
               </div>
 
@@ -1151,7 +1189,7 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
               <div
                 className={`font-mono text-[10px] font-extrabold uppercase tracking-wider ${themeStyles.strongText}`}
               >
-                {isZh && !isPresetSample
+                {isZh
                   ? '潜台词破译器 (嘴上说的 VS 心里想的)'
                   : 'SUBTEXT DECODER (SAID VS. MEANT)'}
               </div>
@@ -1167,7 +1205,7 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
                     >
                       <div className={`font-bold ${themeStyles.bodyText}`}>
                         [{fmt(entry.speaker)}]{' '}
-                        {isZh && !isPresetSample
+                        {isZh
                           ? receipt.privacy_mode === 'public_safe'
                             ? '表面姿态:'
                             : '原话:'
@@ -1183,7 +1221,7 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
                         )}
                       </div>
                       <div className={`mt-0.5 font-semibold ${themeStyles.strongText}`}>
-                        ⇒ {isZh && !isPresetSample ? '真实潜台词:' : 'BRAIN MEANT:'}{' '}
+                        ⇒ {isZh ? '真实潜台词:' : 'BRAIN MEANT:'}{' '}
                         {fmt(entry.what_they_meant)}
                       </div>
                     </div>
@@ -1195,7 +1233,7 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
             {/* Green & Red Flags */}
             <section className={`mt-3.5 border-t pt-2.5 font-mono text-[10.5px] ${themeStyles.divider}`}>
               <div className={`font-extrabold uppercase tracking-wider ${themeStyles.strongText}`}>
-                {isZh && !isPresetSample ? '质检加分项与高危预警' : 'QUALITY INSPECTION FLAGS'}
+                {isZh ? '加分项与翻车预警' : 'QUALITY INSPECTION FLAGS'}
               </div>
               <ul className="mt-1 space-y-1">
                 {receipt.flags.green_flags.map((flag, i) => {
@@ -1244,13 +1282,13 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
             {/* Era Lore & 2027 Forecast */}
             <section className={`mt-3.5 border-t pt-2.5 font-mono text-[10.5px] ${themeStyles.divider}`}>
               <div className={`font-extrabold uppercase tracking-wider ${themeStyles.strongText}`}>
-                {isZh && !isPresetSample ? '当前纪元:' : 'ERA:'} {fmt(receipt.iconic_lore.era_title)}
+                {isZh ? '当前阶段:' : 'ERA:'} {fmt(receipt.iconic_lore.era_title)}
               </div>
               <p className={`mt-1 leading-snug ${themeStyles.bodyText}`}>
                 {fmt(receipt.iconic_lore.lore_summary)}
               </p>
               <p className={`mt-1.5 font-semibold ${themeStyles.strongText}`}>
-                {isZh && !isPresetSample ? '2027 结局预言:' : '2027 FORECAST:'}{' '}
+                {isZh ? '2027 结局预言:' : '2027 FORECAST:'}{' '}
                 {fmt(receipt.iconic_lore.forecast_2027)}
               </p>
             </section>
@@ -1258,18 +1296,18 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
             {/* Totals & Verdict Ink Stamp */}
             <section className={`mt-3.5 pt-2.5 font-mono ${themeStyles.strongDivider}`}>
               <div className={`flex justify-between text-xs font-bold ${themeStyles.strongText}`}>
-                <span>{isZh && !isPresetSample ? '情绪账单小计' : 'EMOTIONAL SUBTOTAL'}</span>
+                <span>{isZh ? '情绪账单小计' : 'EMOTIONAL SUBTOTAL'}</span>
                 <span>{receipt.totals.emotional_subtotal}</span>
               </div>
               <div className={`mt-0.5 flex justify-between text-[11px] font-semibold ${themeStyles.bodyText}`}>
-                <span>{isZh && !isPresetSample ? '嘴硬 / 脑补附加税' : 'DELUSION / COPE TAX'}</span>
+                <span>{isZh ? '嘴硬 / 脑补附加税' : 'DELUSION / COPE TAX'}</span>
                 <span>{receipt.totals.delusion_tax}</span>
               </div>
 
               <div className="my-3.5 flex justify-center">
                 <div className={`px-3.5 py-1.5 text-center transition-all ${themeStyles.stampClass}`}>
                   <span className="block text-[9px] font-bold uppercase tracking-[0.22em] opacity-80">
-                    {isZh && !isPresetSample ? '收银台最终盖章认定' : 'CASHIER FINAL VERDICT'}
+                    {isZh ? '收银台最终盖章认定' : 'CASHIER FINAL VERDICT'}
                   </span>
                   <span className="mt-0.5 block text-sm font-black uppercase tracking-tight">
                     {fmt(receipt.totals.final_verdict)}
@@ -1282,8 +1320,10 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
             <footer className={`mt-3 border-t-2 pt-3 text-center font-mono ${themeStyles.divider}`}>
               <div className={`text-[9.5px] font-bold uppercase tracking-widest ${themeStyles.mutedText}`}>
                 {artTheme === 'fairy'
-                  ? '✦ · ✧ · TEAR ALONG MAGIC SEAL & SHARE · ✧ · ✦'
-                  : `✂ - - - ${isZh && !isPresetSample ? '沿虚线撕下优惠券甩进聊天框' : 'DETACH COUPON & SEND TO CHAT'} - - - ✂`}
+                  ? isZh
+                    ? '✦ · ✧ · 沿魔法封印撕下优惠券甩进聊天框 · ✧ · ✦'
+                    : '✦ · ✧ · TEAR ALONG MAGIC SEAL & SHARE · ✧ · ✦'
+                  : `✂ - - - ${isZh ? '沿虚线撕下优惠券甩进聊天框' : 'DETACH COUPON & SEND TO CHAT'} - - - ✂`}
               </div>
               <p
                 className={`mt-1.5 px-2.5 py-1 text-[11px] font-extrabold uppercase leading-snug ${themeStyles.couponBox}`}
