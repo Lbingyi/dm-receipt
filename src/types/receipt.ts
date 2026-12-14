@@ -1,6 +1,7 @@
 export type RoastLens = 'classic' | 'psychic' | 'corporate' | 'bestie';
 export type ReceiptLanguage = 'en' | 'zh';
 export type ReceiptArtTheme = 'classic' | 'minimal' | 'pixel' | 'fairy';
+export type PrivacyMode = 'public_safe' | 'inside_joke';
 
 export interface RoastLensOption {
   id: RoastLens;
@@ -80,6 +81,7 @@ export interface ReceiptAnalysis {
     coupon_roast: string;
     share_dare?: string;
   };
+  privacy_mode?: PrivacyMode;
   cashier_lens?: RoastLens;
   model_used?: string;
   is_local_fallback?: boolean;
