@@ -8,7 +8,7 @@ import {
 } from '../parsers';
 import { anonymizeAndSample, scrubPII } from '../sampler';
 import { buildLocalFallbackReceipt, computeLocalStats } from '../stats';
-import { formatSpeakerTokens } from '../redaction';
+import { formatSpeakerTokens, maskSensitivePII } from '../redaction';
 import { onRequestPost } from '../../../functions/api/analyze';
 
 describe('DM Receipt Local Pipeline & Proxy Contract', () => {
@@ -93,6 +93,30 @@ call me at 415-555-0199 or marcus@test.io
       displayNames,
     );
     expect(redacted).toBe('PERSON A chased PERSON B (PERSON A)');
+  });
+
+  it('enforces hard PII masking on screenshot phone numbers and scrubs nicknames from store titles', () => {
+    // Always masks 11-digit mobile numbers even when redactNames is false
+    expect(maskSensitivePII('买上了用我号 13812345678')).toBe('买上了用我号 138****5678');
+    expect(maskSensitivePII('买上了用我号 13812345678', true)).toBe(
+      '买上了用我号 [号码已打码]',
+    );
+
+    // Preserves store branch numbers, years, and comma-formatted prices
+    expect(
+      maskSensitivePII('DELUSION PHARMACY #0234 · 2026 · ¥5,000,000.00'),
+    ).toBe('DELUSION PHARMACY #0234 · 2026 · ¥5,000,000.00');
+
+    // Scrubs base nickname ("这花" from "这花7.25") out of store branch title when Redact Names is ON
+    const storeTitle = formatSpeakerTokens(
+      '这花杂货铺 & 88VIP代购店 #0725 (账号 13912345678)',
+      true,
+      { personA: '这花', personB: '我方(右)' },
+      { personA: '这花7.25', personB: '我方 (右侧)' },
+    );
+    expect(storeTitle).not.toContain('这花');
+    expect(storeTitle).not.toContain('13912345678');
+    expect(storeTitle).toContain('PERSON A杂货铺');
   });
 
   it('returns structured 503 AI_UNCONFIGURED when AI_API_KEY is empty and fails over on 429', async () => {
