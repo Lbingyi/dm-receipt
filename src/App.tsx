@@ -466,9 +466,16 @@ export const App: React.FC = () => {
               <span>{isZh ? '语言: 中文小票 (切回 EN)' : 'Lang: EN (切换中文)'}</span>
             </button>
 
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-800 bg-zinc-900/90 px-3 py-1 text-zinc-300">
+            <span
+              className="inline-flex items-center gap-1.5 rounded-full border border-zinc-800 bg-zinc-900/90 px-3 py-1 text-zinc-300"
+              title={
+                isZh
+                  ? '零数据库存储（截图会经无状态接口发给 AI 识别，不保存任何记录）'
+                  : 'Zero database storage (screenshots are sent statelessly to an AI model for analysis and never stored)'
+              }
+            >
               <Shield className="h-3.5 w-3.5 text-emerald-400" />
-              Zero Database
+              Zero Database · Stateless AI
             </span>
 
             <a
