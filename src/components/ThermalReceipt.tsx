@@ -8,13 +8,13 @@ import {
   Eye,
   EyeOff,
   Loader2,
-  Lock,
   Palette,
   Pencil,
   Receipt,
   RefreshCw,
   RotateCcw,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   Stamp,
   XCircle,
@@ -31,6 +31,7 @@ import type {
   RoastLens,
 } from '../types/receipt';
 import { FeedbackHooks } from './FeedbackHooks';
+import { WrappedStoryCard } from './WrappedStoryCard';
 
 interface ThermalReceiptProps {
   receipt: ReceiptAnalysis;
@@ -66,7 +67,144 @@ const ART_THEMES: Array<{
   { id: 'minimal', emoji: '🤍', enLabel: 'Minimal', zhLabel: '极简票根' },
   { id: 'pixel', emoji: '👾', enLabel: '8-Bit', zhLabel: '像素街机' },
   { id: 'fairy', emoji: '🌸', enLabel: 'Fairy', zhLabel: '童话手账' },
+  { id: 'dark_gold', emoji: '🖤', enLabel: 'Dark Gold', zhLabel: '暗黑黑金' },
+  { id: 'christmas', emoji: '🎄', enLabel: 'Christmas', zhLabel: '圣诞限定' },
 ];
+
+const DarkGoldDecorOverlay: React.FC = () => (
+  <div className="pointer-events-none absolute inset-0 overflow-hidden select-none" aria-hidden="true">
+    {/* Restrained Art-Deco Gold Corner Hairlines */}
+    <svg className="absolute left-2.5 top-2.5 h-10 w-10 text-[#D4AF37]/45" viewBox="0 0 40 40" fill="none">
+      <path d="M2 24 V2 H24" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M6 16 V6 H16" stroke="currentColor" strokeWidth="0.8" strokeOpacity="0.6" />
+      <rect x="4" y="4" width="3" height="3" fill="currentColor" />
+    </svg>
+    <svg className="absolute right-2.5 top-2.5 h-10 w-10 text-[#D4AF37]/45" viewBox="0 0 40 40" fill="none">
+      <path d="M38 24 V2 H16" stroke="currentColor" strokeWidth="1.2" />
+      <path d="M34 16 V6 H24" stroke="currentColor" strokeWidth="0.8" strokeOpacity="0.6" />
+      <rect x="33" y="4" width="3" height="3" fill="currentColor" />
+    </svg>
+    <svg className="absolute bottom-2.5 left-2.5 h-10 w-10 text-[#D4AF37]/45" viewBox="0 0 40 40" fill="none">
+      <path d="M2 16 V38 H24" stroke="currentColor" strokeWidth="1.2" />
+      <rect x="4" y="33" width="3" height="3" fill="currentColor" />
+    </svg>
+    <svg className="absolute bottom-2.5 right-2.5 h-10 w-10 text-[#D4AF37]/45" viewBox="0 0 40 40" fill="none">
+      <path d="M38 16 V38 H16" stroke="currentColor" strokeWidth="1.2" />
+      <rect x="33" y="33" width="3" height="3" fill="currentColor" />
+    </svg>
+  </div>
+);
+
+const ChristmasDecorOverlay: React.FC = () => (
+  <div className="pointer-events-none absolute inset-0 overflow-hidden select-none" aria-hidden="true">
+    {/* Thin Festive Candy-Cane Top & Bottom Accent Stripes */}
+    <svg className="absolute inset-x-0 top-0 h-1.5 w-full" preserveAspectRatio="none" viewBox="0 0 432 6">
+      <defs>
+        <pattern id="xmas-candy-stripe" width="24" height="6" patternUnits="userSpaceOnUse">
+          <rect width="24" height="6" fill="#FCFBF5" />
+          <polygon points="0,6 8,0 14,0 6,6" fill="#B91C1C" fillOpacity="0.82" />
+          <polygon points="12,6 20,0 24,0 18,6" fill="#166534" fillOpacity="0.82" />
+        </pattern>
+      </defs>
+      <rect width="432" height="6" fill="url(#xmas-candy-stripe)" />
+    </svg>
+    <svg className="absolute inset-x-0 bottom-0 h-1.5 w-full" preserveAspectRatio="none" viewBox="0 0 432 6">
+      <rect width="432" height="6" fill="url(#xmas-candy-stripe)" />
+    </svg>
+
+    {/* Top-Left: Holly Leaves, Red Berries, Hanging Gold Bauble & Snowflake */}
+    <svg className="absolute left-2 top-2.5 h-20 w-20" viewBox="0 0 80 80" fill="none">
+      {/* Pine garland curve */}
+      <path d="M4 50 C8 22, 24 8, 56 6" stroke="#166534" strokeOpacity="0.45" strokeWidth="1.4" strokeDasharray="3 2" />
+      {/* Holly leaves */}
+      <path d="M18 16 C12 10, 8 18, 14 24 C10 28, 16 32, 22 26 C26 20, 22 14, 18 16 Z" fill="#15803D" fillOpacity="0.28" stroke="#166534" strokeOpacity="0.6" strokeWidth="1" />
+      <path d="M26 14 C32 8, 40 10, 36 18 C40 22, 34 26, 26 22 Z" fill="#15803D" fillOpacity="0.22" stroke="#166534" strokeOpacity="0.55" strokeWidth="1" />
+      {/* Holly berries */}
+      <circle cx="22" cy="19" r="2.6" fill="#B91C1C" fillOpacity="0.78" />
+      <circle cx="26.5" cy="21" r="2.2" fill="#DC2626" fillOpacity="0.72" />
+      <circle cx="23.5" cy="24" r="2" fill="#991B1B" fillOpacity="0.75" />
+      {/* Hanging golden bauble */}
+      <line x1="46" y1="6" x2="46" y2="20" stroke="#B45309" strokeOpacity="0.55" strokeWidth="1" />
+      <rect x="44" y="19" width="4" height="2.5" rx="0.5" fill="#D97706" fillOpacity="0.7" />
+      <circle cx="46" cy="27" r="6" fill="#FDE68A" fillOpacity="0.45" stroke="#B45309" strokeOpacity="0.6" strokeWidth="1.2" />
+      <path d="M41.5 27 H50.5" stroke="#B91C1C" strokeOpacity="0.55" strokeWidth="1.2" />
+      {/* Mini snowflake */}
+      <g stroke="#166534" strokeOpacity="0.4" strokeWidth="1.1" strokeLinecap="round">
+        <path d="M14 44 V56 M8 50 H20 M10 46 L18 54 M18 46 L10 54" />
+      </g>
+    </svg>
+
+    {/* Top-Right: Mini Christmas Tree, Crimson Bauble & Sparkle Star */}
+    <svg className="absolute right-2 top-2.5 h-20 w-20" viewBox="0 0 80 80" fill="none">
+      <path d="M76 50 C72 22, 56 8, 24 6" stroke="#166534" strokeOpacity="0.45" strokeWidth="1.4" strokeDasharray="3 2" />
+      {/* Mini stylized Christmas tree */}
+      <path d="M58 14 L50 26 H54 L47 37 H69 L62 26 H66 Z" fill="#15803D" fillOpacity="0.22" stroke="#14532D" strokeOpacity="0.55" strokeWidth="1.1" strokeLinejoin="round" />
+      <rect x="56.5" y="37" width="3" height="5" fill="#92400E" fillOpacity="0.55" />
+      {/* Tree star & ornaments */}
+      <path d="M58 9 L59.2 12 L62 12.5 L59.8 14.3 L60.4 17 L58 15.5 L55.6 17 L56.2 14.3 L54 12.5 L56.8 12 Z" fill="#D97706" fillOpacity="0.75" />
+      <circle cx="55" cy="27" r="1.6" fill="#B91C1C" fillOpacity="0.75" />
+      <circle cx="61" cy="32" r="1.6" fill="#D97706" fillOpacity="0.75" />
+      <circle cx="54" cy="34" r="1.4" fill="#DC2626" fillOpacity="0.7" />
+      {/* Hanging crimson ornament */}
+      <line x1="34" y1="6" x2="34" y2="17" stroke="#991B1B" strokeOpacity="0.5" strokeWidth="1" />
+      <circle cx="34" cy="22.5" r="5" fill="#FECACA" fillOpacity="0.55" stroke="#B91C1C" strokeOpacity="0.6" strokeWidth="1.1" />
+      {/* Snowflake */}
+      <g stroke="#991B1B" strokeOpacity="0.35" strokeWidth="1.1" strokeLinecap="round">
+        <path d="M66 46 V58 M60 52 H72 M62 48 L70 56 M70 48 L62 56" />
+      </g>
+    </svg>
+
+    {/* Mid-Page Ultra-Subtle Snowflakes & Candy Cane Watermarks (low opacity so text stays 100% crisp) */}
+    <svg className="absolute right-2.5 top-[28%] h-28 w-24 text-[#166534]/[0.09]" viewBox="0 0 96 112" fill="none" stroke="currentColor" strokeLinecap="round">
+      <g strokeWidth="1.6">
+        <path d="M52 12 V56 M30 34 H74 M36 18 L68 50 M68 18 L36 50" />
+        <path d="M48 16 L52 20 L56 16 M48 52 L52 48 L56 52 M34 30 L38 34 L34 38 M70 30 L66 34 L70 38" />
+      </g>
+      <g strokeWidth="1.3">
+        <path d="M26 76 V98 M15 87 H37 M18 79 L34 95 M34 79 L18 95" />
+      </g>
+      <circle cx="72" cy="82" r="2.2" fill="currentColor" stroke="none" />
+      <circle cx="62" cy="96" r="1.6" fill="currentColor" stroke="none" />
+    </svg>
+
+    <svg className="absolute left-2.5 top-[60%] h-28 w-24 text-[#991B1B]/[0.08]" viewBox="0 0 96 112" fill="none">
+      {/* Candy cane silhouette */}
+      <path d="M34 86 V34 C34 18, 56 18, 56 32" stroke="currentColor" strokeWidth="8" strokeLinecap="round" />
+      <path d="M30 46 L38 42 M30 60 L38 56 M30 74 L38 70" stroke="#FCFBF5" strokeWidth="2.4" />
+      {/* Mini floating snowflake */}
+      <g stroke="#166534" strokeOpacity="0.8" strokeWidth="1.4" strokeLinecap="round">
+        <path d="M72 62 V82 M62 72 H82 M65 65 L79 79 M79 65 L65 79" />
+      </g>
+    </svg>
+
+    {/* Bottom-Left: Wrapped Christmas Gift Box & Snowflakes */}
+    <svg className="absolute bottom-3 left-2.5 h-16 w-16" viewBox="0 0 64 64" fill="none">
+      <rect x="12" y="28" width="26" height="24" rx="2" fill="#FEE2E2" fillOpacity="0.65" stroke="#B91C1C" strokeOpacity="0.6" strokeWidth="1.3" />
+      <rect x="10" y="23" width="30" height="6" rx="1.5" fill="#DCFCE7" fillOpacity="0.75" stroke="#166534" strokeOpacity="0.6" strokeWidth="1.2" />
+      <line x1="25" y1="23" x2="25" y2="52" stroke="#B91C1C" strokeOpacity="0.65" strokeWidth="2" />
+      <line x1="12" y1="40" x2="38" y2="40" stroke="#B91C1C" strokeOpacity="0.45" strokeWidth="1.5" />
+      {/* Ribbon bow */}
+      <path d="M25 23 C19 16, 15 20, 22 23 M25 23 C31 16, 35 20, 28 23" stroke="#B91C1C" strokeOpacity="0.7" strokeWidth="1.4" fill="none" />
+      {/* Sparkle */}
+      <path d="M48 40 L49.5 43.5 L53 45 L49.5 46.5 L48 50 L46.5 46.5 L43 45 L46.5 43.5 Z" fill="#D97706" fillOpacity="0.55" />
+    </svg>
+
+    {/* Bottom-Right: Paired Jingle Bells with Holly Ribbon */}
+    <svg className="absolute bottom-3 right-2.5 h-16 w-16" viewBox="0 0 64 64" fill="none">
+      {/* Left bell */}
+      <path d="M22 30 C16 32, 14 42, 12 46 L28 50 C28 45, 29 36, 26 31 Z" fill="#FEF3C7" fillOpacity="0.7" stroke="#B45309" strokeOpacity="0.65" strokeWidth="1.2" />
+      <circle cx="19" cy="49" r="2" fill="#B45309" fillOpacity="0.65" />
+      {/* Right bell */}
+      <path d="M36 28 C42 30, 46 39, 49 44 L33 48 C32 43, 31 34, 34 29 Z" fill="#FEF3C7" fillOpacity="0.7" stroke="#B45309" strokeOpacity="0.65" strokeWidth="1.2" />
+      <circle cx="42" cy="47" r="2" fill="#B45309" fillOpacity="0.65" />
+      {/* Holly ribbon bow on top of bells */}
+      <path d="M30 28 C23 22, 19 26, 26 29 M30 28 C37 21, 41 25, 34 28" stroke="#B91C1C" strokeOpacity="0.75" strokeWidth="1.5" />
+      <circle cx="30" cy="28" r="2.2" fill="#B91C1C" fillOpacity="0.8" />
+      {/* Tiny pine leaves */}
+      <path d="M24 24 L20 20 M36 24 L40 20" stroke="#166534" strokeOpacity="0.6" strokeWidth="1.3" strokeLinecap="round" />
+    </svg>
+  </div>
+);
 
 const ScallopLaceEdge: React.FC<{ position: 'top' | 'bottom' }> = ({ position }) => {
   const scallops = 18;
@@ -293,9 +431,11 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
   const [customNameA, setCustomNameA] = useState<string>('');
   const [customNameB, setCustomNameB] = useState<string>('');
   const [isDownloading, setIsDownloading] = useState<boolean>(false);
+  const [isDownloadingStory, setIsDownloadingStory] = useState<boolean>(false);
   const [copiedShare, setCopiedShare] = useState<boolean>(false);
 
   const receiptRef = useRef<HTMLDivElement>(null);
+  const storyRef = useRef<HTMLDivElement>(null);
 
   const rawDetected = useMemo(
     () => ({
@@ -448,6 +588,62 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
             : '-rotate-2 rounded-lg border-2 border-[#7E22CE] bg-[#F3E8FF]/60 text-[#6B21A8] shadow-[2px_2px_0px_#7E22CE]',
         };
 
+      case 'dark_gold':
+        return {
+          exportBg: '#090807',
+          cardOuter:
+            'relative border-x border-[#D4AF37]/40 bg-gradient-to-b from-[#171410] via-[#12100D] to-[#0D0B09] text-[#F5ECD7] shadow-2xl',
+          headerRule: 'border-b border-[#D4AF37]/70 text-[#F6D776]',
+          titleText: 'text-[#F6D776] tracking-wide',
+          subtitleText: 'text-[#D4AF37]',
+          divider: 'border-[#D4AF37]/30 border-dashed',
+          strongDivider: 'border-t-2 border-[#D4AF37]/70',
+          mutedText: 'text-[#A69265]',
+          bodyText: 'text-[#E3D7BE]',
+          strongText: 'text-[#FBF3DE]',
+          archetypeBox:
+            'rounded-lg border border-[#D4AF37]/70 bg-[#D4AF37]/[0.07] shadow-[0_0_18px_rgba(212,175,55,0.12)]',
+          subtextBox: 'rounded-lg border border-[#D4AF37]/30 bg-[#1B1712]',
+          barTrack: 'bg-[#252017] border border-[#D4AF37]/40 h-2',
+          barFillA: 'bg-gradient-to-r from-[#C89B2B] to-[#F6D776]',
+          barFillB: 'bg-[#7A6638]',
+          greenTag: 'text-[#4ADE80]',
+          redTag: 'text-[#F87171]',
+          couponBox: 'rounded border border-[#D4AF37]/45 bg-[#D4AF37]/10 text-[#F6D776]',
+          barcodeColor: '#F6D776',
+          stampClass: redStamp
+            ? '-rotate-2 border-2 border-[#F87171] bg-[#7F1D1D]/25 text-[#FCA5A5] shadow-[2px_2px_0px_#991B1B]'
+            : '-rotate-2 border-2 border-[#F6D776] bg-[#D4AF37]/15 text-[#F6D776] shadow-[2px_2px_0px_#9A7B2C]',
+        };
+
+      case 'christmas':
+        return {
+          exportBg: '#0F2217',
+          cardOuter:
+            'relative border-x-2 border-[#166534]/35 bg-gradient-to-b from-[#FCFBF5] via-[#FAF7EE] to-[#F3F7F2] text-[#1C2A21] shadow-2xl',
+          headerRule: 'border-b-2 border-[#991B1B] text-[#14532D]',
+          titleText: 'text-[#14532D]',
+          subtitleText: 'text-[#991B1B]',
+          divider: 'border-[#166534]/30 border-dashed',
+          strongDivider: 'border-t-2 border-[#14532D]',
+          mutedText: 'text-[#526B5B]',
+          bodyText: 'text-[#2D4033]',
+          strongText: 'text-[#14261B]',
+          archetypeBox:
+            'rounded-lg border-2 border-[#166534]/65 bg-[#F0F7F2]/90 shadow-[0_3px_10px_rgba(20,83,45,0.08)]',
+          subtextBox: 'rounded border border-[#166534]/25 bg-white/80',
+          barTrack: 'bg-[#E5EFE7] border border-[#166534]/60 h-2',
+          barFillA: 'bg-[#14532D]',
+          barFillB: 'bg-[#B91C1C]',
+          greenTag: 'text-[#15803D]',
+          redTag: 'text-[#B91C1C]',
+          couponBox: 'rounded border border-[#991B1B]/30 bg-[#FEF2F2] text-[#991B1B]',
+          barcodeColor: '#14532D',
+          stampClass: redStamp
+            ? '-rotate-2 border-2 border-[#B91C1C] bg-[#FEF2F2]/80 text-[#991B1B] shadow-[2px_2px_0px_#991B1B]'
+            : '-rotate-2 border-2 border-[#14532D] bg-[#F0FDF4]/80 text-[#14532D] shadow-[2px_2px_0px_#14532D]',
+        };
+
       case 'classic':
       default:
         return {
@@ -484,6 +680,22 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
         ELEVATED: 'border-[#FDE047] bg-[#FDE047]/15 text-[#FDE047]',
         CRITICAL: 'border-[#FB923C] bg-[#FB923C]/20 text-[#FB923C]',
         BIOHAZARD: 'border-[#FB7185] bg-[#FB7185] text-[#090A10]',
+      }[receipt.store_header.danger_level];
+    }
+    if (artTheme === 'dark_gold') {
+      return {
+        LOW: 'border-[#D4AF37]/70 bg-[#D4AF37]/15 text-[#F6D776]',
+        ELEVATED: 'border-[#F59E0B] bg-[#F59E0B]/20 text-[#FDE68A]',
+        CRITICAL: 'border-[#F97316] bg-[#F97316]/25 text-[#FDBA74]',
+        BIOHAZARD: 'border-[#EF4444] bg-[#EF4444] text-zinc-950',
+      }[receipt.store_header.danger_level];
+    }
+    if (artTheme === 'christmas') {
+      return {
+        LOW: 'border-[#166534] bg-[#DCFCE7] text-[#14532D]',
+        ELEVATED: 'border-[#B45309] bg-[#FEF3C7] text-[#78350F]',
+        CRITICAL: 'border-[#B91C1C] bg-[#FEE2E2] text-[#991B1B]',
+        BIOHAZARD: 'border-[#7F1D1D] bg-[#991B1B] text-[#FCFBF5]',
       }[receipt.store_header.danger_level];
     }
     return {
@@ -528,6 +740,33 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
       console.error('Receipt PNG export failed:', err);
     } finally {
       setIsDownloading(false);
+    }
+  };
+
+  const handleDownloadStoryPng = async () => {
+    if (!storyRef.current || isDownloadingStory) return;
+    playRegisterClick(sfxEnabled);
+    try {
+      setIsDownloadingStory(true);
+      const el = storyRef.current;
+      const dataUrl = await toPng(el, {
+        pixelRatio: 2.5,
+        cacheBust: true,
+        width: 450,
+        height: 800,
+      });
+      const link = document.createElement('a');
+      const slug = receipt.store_header.branch_name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '');
+      link.download = `dm-receipt-9x16-wrapped-${artTheme}-${slug || 'chat'}.png`;
+      link.href = dataUrl;
+      link.click();
+    } catch (err) {
+      console.error('9:16 Wrapped Story PNG export failed:', err);
+    } finally {
+      setIsDownloadingStory(false);
     }
   };
 
@@ -637,7 +876,7 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
           </button>
         </div>
 
-        <div className="grid grid-cols-4 gap-1.5">
+        <div className="grid grid-cols-3 gap-1.5">
           {ART_THEMES.map((t) => {
             const active = artTheme === t.id;
             return (
@@ -768,6 +1007,30 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
 
             <button
               type="button"
+              data-testid="download-story-png"
+              onClick={handleDownloadStoryPng}
+              disabled={isDownloadingStory || isLoading}
+              title={
+                isZh
+                  ? '导出 9:16 竖屏年度总结海报（适配手机壁纸/朋友圈/抖音）'
+                  : 'Export 9:16 vertical Wrapped Story poster (2.5x HD)'
+              }
+              className="inline-flex items-center gap-1 rounded-lg border border-amber-300/60 bg-amber-300/15 px-2.5 py-1.5 font-mono text-xs font-bold text-amber-200 hover:bg-amber-300/25 disabled:opacity-60"
+            >
+              <Smartphone className="h-3.5 w-3.5" />
+              <span>
+                {isDownloadingStory
+                  ? isZh
+                    ? '生成中...'
+                    : 'Saving...'
+                  : isZh
+                    ? '9:16 海报'
+                    : '9:16 Story'}
+              </span>
+            </button>
+
+            <button
+              type="button"
               data-testid="download-receipt-png"
               onClick={handleDownloadPng}
               disabled={isDownloading || isLoading}
@@ -807,16 +1070,12 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
         )}
       </div>
 
-      {/* Surgical Tap-to-Blackout Tip + v1.1 Story Pill */}
+      {/* Surgical Tap-to-Blackout Tip */}
       <div className="mb-2.5 flex w-full max-w-[435px] flex-col items-center gap-1 text-center font-mono text-[10.5px] text-zinc-400">
         <span>
           {isZh
             ? '💡 隐私小贴士：直接点击小票上的任意明细、原话或红绿旗，可单独给该行打上黑条马赛克！'
             : '💡 Privacy tip: Click any line item, quote, or flag on the receipt to black it out individually!'}
-        </span>
-        <span className="flex items-center gap-1 text-zinc-500">
-          <Lock className="h-2.5 w-2.5" />
-          <span>9:16 Wrapped Story (v1.1 · Request in Feedback)</span>
         </span>
       </div>
 
@@ -916,10 +1175,14 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
           className="w-full select-text drop-shadow-[0_22px_38px_rgba(0,0,0,0.75)]"
         >
           {artTheme === 'classic' && <ZigZagEdge position="top" fill="#FAF7F0" />}
+          {artTheme === 'dark_gold' && <ZigZagEdge position="top" fill="#171410" />}
+          {artTheme === 'christmas' && <ZigZagEdge position="top" fill="#FCFBF5" />}
           {artTheme === 'fairy' && <ScallopLaceEdge position="top" />}
 
           <article className={`px-5 py-5 font-receipt sm:px-6 ${themeStyles.cardOuter}`}>
             {artTheme === 'fairy' && <FairyDecorOverlay />}
+            {artTheme === 'dark_gold' && <DarkGoldDecorOverlay />}
+            {artTheme === 'christmas' && <ChristmasDecorOverlay />}
             {/* Store Header */}
             <header className="text-center">
               <div
@@ -935,9 +1198,17 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
                       ? isZh
                         ? '✦ 星月魔法解忧账单铺 ✦'
                         : '✦ ENCHANTED HEART APOTHECARY ✦'
-                      : isZh
-                        ? 'DM RECEIPT · 聊天关系小票单'
-                        : 'DM RECEIPT · OFFICIAL AUDIT'}
+                      : artTheme === 'dark_gold'
+                        ? isZh
+                          ? '◆ 黑金典藏 · 关系审计账单 ◆'
+                          : '◆ BLACK & GOLD · VIP AUDIT ◆'
+                        : artTheme === 'christmas'
+                          ? isZh
+                            ? '❄ 圣诞限定 · 聊天关系小票单 ❄'
+                            : '❄ MERRY SHIPMAS · HOLIDAY AUDIT ❄'
+                          : isZh
+                            ? 'DM RECEIPT · 聊天关系小票单'
+                            : 'DM RECEIPT · OFFICIAL AUDIT'}
                 </span>
               </div>
 
@@ -1045,12 +1316,16 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
                         ? '玩家属性'
                         : artTheme === 'fairy'
                           ? '灵魂塔罗'
-                          : '专属档案'
+                          : artTheme === 'christmas'
+                            ? '🎄 圣诞档案'
+                            : '专属档案'
                       : artTheme === 'pixel'
                         ? 'PLAYER CLASS'
                         : artTheme === 'fairy'
                           ? 'SOUL TAROT'
-                          : 'CLUB CARD'}
+                          : artTheme === 'christmas'
+                            ? '🎄 HOLIDAY PASS'
+                            : 'CLUB CARD'}
                   </span>
                 </div>
                 <p className={`mt-1 font-mono text-xs font-black leading-snug ${themeStyles.strongText}`}>
@@ -1081,7 +1356,19 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
                 <span>{isZh ? '金额' : 'AMOUNT'}</span>
               </div>
 
-              <div className={`divide-y divide-dotted ${artTheme === 'pixel' ? 'divide-[#2A3150]' : artTheme === 'fairy' ? 'divide-[#E9D5FF]' : 'divide-zinc-300'}`}>
+              <div
+                className={`divide-y divide-dotted ${
+                  artTheme === 'pixel'
+                    ? 'divide-[#2A3150]'
+                    : artTheme === 'fairy'
+                      ? 'divide-[#E9D5FF]'
+                      : artTheme === 'dark_gold'
+                        ? 'divide-[#D4AF37]/30'
+                        : artTheme === 'christmas'
+                          ? 'divide-[#166534]/25'
+                          : 'divide-zinc-300'
+                }`}
+              >
                 {receipt.line_items.map((item, idx) => {
                   const rowMasked = isBlackedOut(`item-row-${idx}`);
                   const noteMasked = hideEventDetails || isBlackedOut(`item-note-${idx}`);
@@ -1323,7 +1610,11 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
                   ? isZh
                     ? '✦ · ✧ · 沿魔法封印撕下优惠券甩进聊天框 · ✧ · ✦'
                     : '✦ · ✧ · TEAR ALONG MAGIC SEAL & SHARE · ✧ · ✦'
-                  : `✂ - - - ${isZh ? '沿虚线撕下优惠券甩进聊天框' : 'DETACH COUPON & SEND TO CHAT'} - - - ✂`}
+                  : artTheme === 'christmas'
+                    ? isZh
+                      ? '🎄 · ❄ · 沿圣诞彩带撕下优惠券甩进聊天框 · ❄ · 🎄'
+                      : '🎄 · ❄ · TEAR ALONG HOLIDAY RIBBON & SHARE · ❄ · 🎄'
+                    : `✂ - - - ${isZh ? '沿虚线撕下优惠券甩进聊天框' : 'DETACH COUPON & SEND TO CHAT'} - - - ✂`}
               </div>
               <p
                 className={`mt-1.5 px-2.5 py-1 text-[11px] font-extrabold uppercase leading-snug ${themeStyles.couponBox}`}
@@ -1349,8 +1640,31 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
           </article>
 
           {artTheme === 'classic' && <ZigZagEdge position="bottom" fill="#FAF7F0" />}
+          {artTheme === 'dark_gold' && <ZigZagEdge position="bottom" fill="#0D0B09" />}
+          {artTheme === 'christmas' && <ZigZagEdge position="bottom" fill="#F3F7F2" />}
           {artTheme === 'fairy' && <ScallopLaceEdge position="bottom" />}
         </div>
+      </div>
+
+      {/* Off-screen 9:16 Wrapped Story Poster (rendered at exact 450x800 for 2.5x = 1125x2000 HD export) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed left-[-9999px] top-0"
+      >
+        <WrappedStoryCard
+          ref={storyRef}
+          receipt={receipt}
+          artTheme={artTheme}
+          redStamp={redStamp}
+          language={language}
+          shownPersonA={shownPersonA}
+          shownPersonB={shownPersonB}
+          fmt={fmt}
+          hideEventDetails={hideEventDetails}
+          isBlackedOut={isBlackedOut}
+          shareHostWatermark={shareHostWatermark}
+          printDateLabel={printDateLabel}
+        />
       </div>
 
       {/* v1.1 Feedback Hook Bar */}

@@ -3,9 +3,10 @@ import {
   Camera,
   FileArchive,
   FileText,
+  Flame,
   Globe,
+  Info,
   Loader2,
-  Lock,
   Printer,
   Scissors,
   ShieldAlert,
@@ -585,20 +586,22 @@ export const DropZone: React.FC<DropZoneProps> = ({
           <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
             {isZh ? '选择收银员读心风格' : 'Choose Cashier Reading Style'}
           </span>
-          <span className="inline-flex items-center gap-1 rounded-full border border-zinc-800 bg-zinc-950/80 px-2 py-0.5 font-mono text-[10px] text-zinc-500">
-            <Lock className="h-2.5 w-2.5" />
-            Brutal Mode (Unlock in v1.1)
+          <span className="inline-flex items-center gap-1 rounded-full border border-red-400/40 bg-red-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-red-300">
+            <Flame className="h-2.5 w-2.5" />
+            {isZh ? 'v1.1 毒舌模式已解锁' : 'v1.1 Brutal Mode Unlocked'}
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
+        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
           {ROAST_LENSES.map((lens) => {
             const active = selectedLens === lens.id;
+            const isBrutal = lens.id === 'brutal';
             return (
               <button
                 key={lens.id}
                 type="button"
                 data-testid={`lens-btn-${lens.id}`}
+                aria-pressed={active}
                 onClick={() => {
                   playRegisterClick(sfxEnabled);
                   onSelectLens(lens.id);
@@ -606,8 +609,12 @@ export const DropZone: React.FC<DropZoneProps> = ({
                 title={isZh ? lens.zhTagline : lens.tagline}
                 className={`flex flex-col items-start rounded-lg border px-2.5 py-2 text-left transition-all ${
                   active
-                    ? 'border-amber-300/80 bg-amber-300/10 text-amber-200'
-                    : 'border-zinc-800 bg-zinc-950/60 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
+                    ? isBrutal
+                      ? 'border-red-400/90 bg-red-500/15 text-red-200 shadow-[0_0_16px_rgba(248,113,113,0.18)]'
+                      : 'border-amber-300/80 bg-amber-300/10 text-amber-200'
+                    : isBrutal
+                      ? 'border-red-500/30 bg-red-950/20 text-zinc-300 hover:border-red-400/60 hover:text-red-200'
+                      : 'border-zinc-800 bg-zinc-950/60 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200'
                 }`}
               >
                 <span className="font-mono text-[11px] font-bold">
@@ -630,6 +637,31 @@ export const DropZone: React.FC<DropZoneProps> = ({
             : '👇 Ready to print! Click the yellow button below to replace the sample preset with your chat receipt'}
         </div>
       )}
+
+      {/* High-Visibility Inline AI Privacy Disclosure right next to Print CTA (v1.1 feedback fix) */}
+      <div
+        data-testid="submit-privacy-disclosure"
+        className={`mt-3.5 flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-medium leading-snug ${
+          activeTab === 'screenshots'
+            ? 'border-amber-300/50 bg-amber-400/10 text-amber-100'
+            : 'border-emerald-400/40 bg-emerald-500/10 text-emerald-100'
+        }`}
+      >
+        <Info
+          className={`mt-0.5 h-4 w-4 shrink-0 ${
+            activeTab === 'screenshots' ? 'text-amber-300' : 'text-emerald-300'
+          }`}
+        />
+        <span>
+          {activeTab === 'screenshots'
+            ? isZh
+              ? '隐私提示：你的聊天截图会发送给 AI 模型进行识别分析，服务器不存储任何图片或聊天记录。'
+              : 'Your screenshot is sent to an AI model for analysis. Nothing is stored.'
+            : isZh
+              ? '隐私提示：文本在浏览器本地解析并脱敏，仅抽样片段发送给 AI 模型分析，服务器不存储任何记录。'
+              : 'Only sampled, redacted text snippets are sent to an AI model for analysis. Nothing is stored.'}
+        </span>
+      </div>
 
       {/* Submit CTA */}
       <button
