@@ -1,7 +1,7 @@
 {
   "name": "dm-receipt",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "description": "Receiptify for your DMs — Turn chat screenshots or exports into a viral CVS-style thermal receipt & relationship archetype readout.",
   "scripts": {

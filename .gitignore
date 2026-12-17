@@ -7,6 +7,9 @@ node_modules/
 dist/
 dist-ssr/
 .wrangler/
+douyin_samples/
+backups/
+NEXT_PROJECT_IDEA.md
 
 # Secrets & local environment variables (NEVER COMMIT)
 .dev.vars
