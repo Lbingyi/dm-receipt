@@ -6,7 +6,7 @@ export interface Env {
   AI_FALLBACK_MODELS?: string;
 }
 
-type RoastLens = 'classic' | 'psychic' | 'corporate' | 'bestie' | 'plain';
+type RoastLens = 'classic' | 'psychic' | 'corporate' | 'bestie' | 'plain' | 'brutal';
 type ReceiptLanguage = 'en' | 'zh';
 type PrivacyMode = 'public_safe' | 'inside_joke';
 
@@ -78,6 +78,8 @@ function getLensInstruction(lens: RoastLens, lang: ReceiptLanguage): string {
         'LENS: 毒舌损友圆桌审判。像最懂他们的损友一边无情拆穿每一个借口和嘴硬，一边暗戳戳嗑他们的默契与交情。',
       plain:
         'LENS: 冷淡大白话模式。全程面无表情、不用感叹号、不用花哨网络词，只用最直白平淡的生活大白话冷冰冰陈述最扎心的事实。',
+      brutal:
+        'LENS: 【v1.1 火力全开·零情面毒舌模式】。火力拉满、毫不留情、刀刀精准扎心！彻底剥开他们所有的嘴硬、自欺欺人、敷衍借口与精神胜利法，用最辛辣爆笑的吐槽直击灵魂（严守底线：只吐槽聊天习惯与互动梗，绝不人身攻击外貌/隐私或使用低俗脏话）。',
     };
     return zhMap[lens];
   }
@@ -93,6 +95,8 @@ function getLensInstruction(lens: RoastLens, lang: ReceiptLanguage): string {
       'LENS: Unfiltered Bestie Intervention. Clock every cope phrase and excuse with affectionate, fiercely perceptive best-friend honesty while secretly rooting for them.',
     plain:
       'LENS: Ultra-Plain Deadpan Minimalist. Use zero slang, zero exclamation marks, and ultra-simple everyday words stated completely flatly.',
+    brutal:
+      'LENS: [v1.1 BRUTAL MODE · NO MERCY]. Unleash maximum razor-sharp roast intensity with zero sugarcoating! Ruthlessly expose every cope, weak excuse, mixed signal, and delulu rationalization with devastatingly funny punchlines (roast texting habits only—never use slurs, hate speech, or personal cruelty).',
   };
   return enMap[lens];
 }
@@ -423,7 +427,8 @@ export const onRequestPost = async (context: {
   }
 
   const lens: RoastLens =
-    body.lens && ['classic', 'psychic', 'corporate', 'bestie', 'plain'].includes(body.lens)
+    body.lens &&
+    ['classic', 'psychic', 'corporate', 'bestie', 'plain', 'brutal'].includes(body.lens)
       ? body.lens
       : 'classic';
 
