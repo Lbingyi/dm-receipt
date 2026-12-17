@@ -51,6 +51,16 @@ export const ROAST_LENSES: RoastLensOption[] = [
     tagline: 'Zero slang, ultra-flat everyday truths',
     zhTagline: '零网络词零感叹号，面无表情用大白话扎心',
   },
+  {
+    id: 'brutal',
+    label: 'Brutal Mode',
+    zhLabel: '火力全开毒舌',
+    emoji: '🔥',
+    cashierName: 'REG #666 · NO MERCY',
+    zhCashierName: '666号收银台 · 火力全开',
+    tagline: 'Zero sugarcoating, maximum emotional damage',
+    zhTagline: '零情面火力全开，刀刀扎进肺管子',
+  },
 ];
 
 export interface PresetScenario {
