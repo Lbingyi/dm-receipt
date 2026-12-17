@@ -1,6 +1,6 @@
-export type RoastLens = 'classic' | 'psychic' | 'corporate' | 'bestie' | 'plain';
+export type RoastLens = 'classic' | 'psychic' | 'corporate' | 'bestie' | 'plain' | 'brutal';
 export type ReceiptLanguage = 'en' | 'zh';
-export type ReceiptArtTheme = 'classic' | 'minimal' | 'pixel' | 'fairy';
+export type ReceiptArtTheme = 'classic' | 'minimal' | 'pixel' | 'fairy' | 'dark_gold' | 'christmas';
 export type PrivacyMode = 'public_safe' | 'inside_joke';
 
 export interface RoastLensOption {
