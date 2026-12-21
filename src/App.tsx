@@ -41,7 +41,7 @@ export const App: React.FC = () => {
   const [activePresetId, setActivePresetId] = useState<string | null>(defaultPreset.id);
   const [activeTab, setActiveTab] = useState<'screenshots' | 'text'>('screenshots');
   const [selectedLens, setSelectedLens] = useState<RoastLens>('classic');
-  const [language, setLanguage] = useState<ReceiptLanguage>('en');
+  const [language, setLanguage] = useState<ReceiptLanguage>('zh');
   const [privacyMode, setPrivacyMode] = useState<PrivacyMode>('inside_joke');
   const [sfxEnabled, setSfxEnabled] = useState<boolean>(() => {
     try {
