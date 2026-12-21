@@ -1,4 +1,6 @@
-# 🧾 DM Receipt — Receiptify & Relationship Archetypes for Your Chats
+# 🧾 DM Receipt by Lbingyi — Receiptify & Relationship Archetypes for Your Chats
+
+> Fork maintained by [Lbingyi](https://github.com/Lbingyi). Original project by [MRX (@MRX0E)](https://github.com/MRX0E) — [MRX0E/dm-receipt](https://github.com/MRX0E/dm-receipt), built for Merry Shipmas 2026. All original credit goes to the author; this fork only rebrands the deployment and keeps upstream attribution intact.
 
 Turn 1–3 chat screenshots, pasted dialogues, or WhatsApp `.zip` / `.txt` exports into a brutally perceptive **CVS-style thermal store receipt** complete with itemized emotional charges, subtext translations, chaser/effort meter, and a **Relationship Personality Archetype**.
 

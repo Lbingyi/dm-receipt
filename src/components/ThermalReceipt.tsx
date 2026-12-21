@@ -491,12 +491,12 @@ export const ThermalReceipt: React.FC<ThermalReceiptProps> = ({
   }, [receipt.store_header.branch_name]);
 
   const shareHostWatermark = useMemo(() => {
-    if (typeof window === 'undefined') return 'DM RECEIPT BY MRX · GITHUB @MRX0E';
+    if (typeof window === 'undefined') return 'DM RECEIPT BY LBINGYI · GITHUB @LBINGYI';
     const host = window.location.host;
     if (!host || host.startsWith('localhost') || host.startsWith('127.0.0.1')) {
-      return 'DM RECEIPT BY MRX · GITHUB @MRX0E';
+      return 'DM RECEIPT BY LBINGYI · GITHUB @LBINGYI';
     }
-    return `${host.toUpperCase()} · BY MRX (@MRX0E)`;
+    return `${host.toUpperCase()} · BY LBINGYI`;
   }, []);
 
   const printDateLabel = useMemo(() => {
